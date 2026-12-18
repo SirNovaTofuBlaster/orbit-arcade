@@ -1,0 +1,69 @@
+# Orbit Estates
+
+A space-station property trading game for 2–4 friends, played in the browser. Buy up the station, build domes and towers, trade, and bankrupt your crew.
+
+It's a static site: no server and no accounts. One player hosts from their browser and the others join with a room code. The browsers connect directly to each other over WebRTC (via [PeerJS](https://peerjs.com)).
+
+## How to play with friends
+
+1. Open the site (your GitHub Pages link).
+2. **Host:** type your name and click **Host a new game**. Share the room code or the invite link.
+3. **Everyone else:** open the site, type your name and the code, and click **Join**.
+4. The host picks the house rules and clicks **Start**.
+
+**The host's tab must stay open for the whole game.** It runs the game. If it closes by accident, open the site again on the same browser and click **Resume game** — everyone reconnects automatically.
+
+If a friend's connection drops, they reload the page and rejoin their seat. If they're gone for good, the host can skip their turns.
+
+## Rules
+
+Classic property-trading rules, renamed for space:
+
+| Here | Classic |
+| --- | --- |
+| Launch | Go |
+| Airlock | Jail |
+| Security Breach | Go to Jail |
+| Zero-G Lounge | Free Parking |
+| Docks A–D | Stations |
+| Reactor, Oxygen Plant | Utilities |
+| Signal / Cargo Drop | Chance / Community Chest |
+| Domes / Tower | Houses / Hotel |
+| ₵ (credits) | Money |
+
+- Buy what you land on, or send it to auction. Each bid resets a 10-second timer.
+- Own a whole colour set to double its base rent and to build. Build evenly.
+- Mortgage for half the price; paying it off costs that plus 10%.
+- Trade properties and cash with anyone, any time. Properties in a set with domes can't be traded.
+- Three doubles in a row sends you to the Airlock. To get out, roll doubles, pay ₵50, or use an override pass. After three failed rolls you pay and move.
+- If you can't pay, sell domes, mortgage or trade. If that isn't enough, declare bankruptcy. Your properties go to whoever you owed.
+
+House rules the host can toggle: Lounge jackpot (taxes and fines go to the Zero-G Lounge), double money for landing exactly on Launch, auctions, and starting cash.
+
+## Testing locally
+
+Serve the folder with any static server and open it with `?local=1`, for example:
+
+```sh
+python3 -m http.server 8000
+# open http://localhost:8000/?local=1 in several tabs
+```
+
+In local mode, tabs in the same browser talk to each other directly, without the internet.
+
+Rules engine tests (Node 18+):
+
+```sh
+npm test
+```
+
+This plays hundreds of random bot games and checks rent, building, auctions, trades, the Airlock and bankruptcy.
+
+## Files
+
+- `js/board.js` — spaces, prices, rents and cards
+- `js/engine.js` — the rules (pure functions; the host runs every move through them)
+- `js/net.js` — PeerJS and local-tab connections
+- `js/ui.js` — screens
+- `js/main.js` — hosting, joining, reconnecting and wiring the clicks
+- `js/vendor/peerjs.min.js` — PeerJS 1.5.5 (MIT licence, see `PEERJS-LICENSE`)
