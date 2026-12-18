@@ -9,7 +9,7 @@ It's a static site: no server and no accounts. One player hosts from their brows
 1. Open the site (your GitHub Pages link).
 2. **Host:** type your name and click **Host a new game**. Share the room code or the invite link.
 3. **Everyone else:** open the site, type your name and the code, and click **Join**.
-4. The host picks the house rules and clicks **Start**.
+4. Everyone picks a badge and colour, the host picks the house rules and clicks **Start**.
 
 **The host's tab must stay open for the whole game.** It runs the game. If it closes by accident, open the site again on the same browser and click **Resume game** — everyone reconnects automatically.
 
@@ -29,6 +29,7 @@ Classic property-trading rules, renamed for space:
 | Reactor, Oxygen Plant | Utilities |
 | Signal / Cargo Drop | Chance / Community Chest |
 | Domes / Tower | Houses / Hotel |
+| Districts (Scrapyard … Command Deck) | Colour sets |
 | ₵ (credits) | Money |
 
 - Buy what you land on, or send it to auction. Each bid resets a 10-second timer.
@@ -65,5 +66,6 @@ This plays hundreds of random bot games and checks rent, building, auctions, tra
 - `js/engine.js` — the rules (pure functions; the host runs every move through them)
 - `js/net.js` — PeerJS and local-tab connections
 - `js/ui.js` — screens
+- `js/art.js` — logo, player badges and space icons (all drawn as inline SVG)
 - `js/main.js` — hosting, joining, reconnecting and wiring the clicks
 - `js/vendor/peerjs.min.js` — PeerJS 1.5.5 (MIT licence, see `PEERJS-LICENSE`)

@@ -6,8 +6,8 @@ export const COLORS = {
 };
 
 export const SET_NAMES = {
-  brown: 'Brown', lblue: 'Light blue', pink: 'Pink', orange: 'Orange',
-  red: 'Red', yellow: 'Yellow', green: 'Green', dblue: 'Dark blue',
+  brown: 'Scrapyard', lblue: 'Hydroponics', pink: 'Neon Quarter', orange: 'Freight Yards',
+  red: 'Sunward Side', yellow: 'Gold Belt', green: 'Biodomes', dblue: 'Command Deck',
 };
 
 const P = (name, set, price, rent, build) => ({ type: 'property', name, set, price, rent, build });
@@ -102,4 +102,5 @@ export const CARGO_CARDS = [
   { text: 'You inherit a cargo crate: collect ₵100.', kind: 'money', amount: 100 },
 ];
 
-export const PLAYER_COLORS = ['#4fd1c5', '#f29a4a', '#c39bff', '#f4f6fa'];
+export const PLAYER_COLORS = ['#4fd1c5', '#f29a4a', '#c39bff', '#f4f6fa', '#7cc7e8', '#e879b9', '#f2cc4a', '#4caf7a'];
+export const BADGE_KEYS = ['comet', 'rocket', 'ufo', 'helmet', 'satellite', 'moon', 'alien', 'planet'];

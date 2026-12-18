@@ -3,6 +3,8 @@
 
 import { TILES, COLORS, SETS, SET_NAMES, OWNABLE, DOCKS, UTILITIES, JAIL_FINE } from './board.js';
 import * as E from './engine.js';
+import * as A from './art.js';
+import { PLAYER_COLORS, BADGE_KEYS } from './board.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => `₵${Number(n).toLocaleString('en-GB')}`;
@@ -12,9 +14,10 @@ const money = (n) => `₵${Number(n).toLocaleString('en-GB')}`;
 export function home({ name, code, saved, busy, error, local }) {
   return `
   <main class="center-page">
-    <div class="hero">
-      <h1>ORBIT ESTATES</h1>
-      <p>Buy up the space station, build domes and towers, and bankrupt your friends. 2–4 players, each on their own device.</p>
+    <div class="hero" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+      ${A.logoMark(130)}
+      <div><h1 style="margin:0">${A.wordmark(58)}</h1>
+      <p>Buy up the space station, build domes and towers, and bankrupt your friends. 2–4 players, each on their own device.</p></div>
     </div>
     ${error ? `<div class="warnbox" role="alert">${esc(error)}</div>` : ''}
     <section class="panel">
@@ -47,16 +50,31 @@ export function lobby(state, me, isHost, code, inviteUrl) {
   const r = state.rules;
   const seats = [0, 1, 2, 3].map((i) => {
     const p = state.players[i];
-    if (!p) return '<div class="seat"><span class="dot" style="background:#26324a"></span><span class="muted">Open seat</span></div>';
-    return `<div class="seat"><span class="dot" style="background:${p.color}"></span>
-      <span style="flex:1;font-weight:600">${esc(p.name)}${p.id === me ? ' <span class="muted" style="font-weight:400">(you)</span>' : ''}${p.id === state.hostId ? ' <span class="muted" style="font-weight:400">· host</span>' : ''}</span>
-      <span class="muted" style="font-size:13px">${p.online ? 'connected' : 'offline'}</span>
+    if (!p) return `<div class="seatcard"><span class="empty">${A.icon('M12 5v14M5 12h14', { size: 28, color: '#5a6a86' })}</span><span class="soft">Waiting for a player…</span><span class="muted" style="font-size:13px">Share code ${esc(code)}</span></div>`;
+    const bn = A.BADGES[p.badge]?.name || '';
+    return `<div class="seatcard${p.id === me ? ' me' : ''}">${A.badge(p, 72, p.color)}
+      <span class="display" style="font-size:20px;font-weight:700">${esc(p.name)}${p.id === me ? ' (you)' : ''}</span>
+      <span class="muted" style="font-size:13px">${esc(bn)}${p.id === state.hostId ? ' · host' : ''}${p.online ? '' : ' · offline'}</span>
       ${isHost && p.id !== me ? `<button class="btn small" data-act="kick" data-id="${esc(p.id)}">Remove</button>` : ''}</div>`;
   }).join('');
+  const meP = state.players.find((p) => p.id === me);
+  const takenBy = (k, v) => state.players.find((p) => p.id !== me && p[k] === v);
+  const picker = meP ? `<section class="panel hi">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-size:22px">Pick your badge</h2>
+      <span class="muted" style="font-size:14px">It's your piece on the board.</span></div>
+      <div class="picker">${BADGE_KEYS.map((k) => {
+        const t = takenBy('badge', k); const sel = meP.badge === k;
+        return `<button class="pickb" data-act="pickBadge" data-badge="${k}" aria-pressed="${sel}" ${t ? 'disabled' : ''}>
+          <span class="badge" style="width:50px;height:50px;background:${sel ? meP.color : t ? '#3a4a66' : '#9aa8bf'}">${A.icon(A.BADGES[k].d, { size: 30, color: '#0e1420', width: 2 })}</span>
+          ${esc(A.BADGES[k].name)}${t ? ` · ${esc(t.name)}` : ''}</button>`;
+      }).join('')}</div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="soft" style="font-size:14px;margin-right:4px">Colour</span>
+      ${PLAYER_COLORS.map((c) => { const t = takenBy('color', c); return `<button class="swatch" style="background:${c}" data-act="pickColor" data-color="${c}" aria-pressed="${meP.color === c}" aria-label="${t ? `Colour taken by ${esc(t.name)}` : 'Pick this colour'}" ${t ? 'disabled' : ''}></button>`; }).join('')}</div>
+    </section>` : '';
   const dis = isHost ? '' : 'disabled';
   return `
   <main class="center-page">
-    <div class="hero"><span class="label" style="color:var(--accent)">Lobby</span><h1 style="font-size:40px">Gather your crew</h1></div>
+    <div class="hero" style="display:flex;align-items:center;gap:16px">${A.logoMark(84)}<div><span class="label" style="color:var(--accent)">Lobby</span><h1 style="font-size:40px">Gather your crew</h1></div></div>
     <section class="panel">
       <span class="label">Room code</span>
       <div class="row" style="align-items:center">
@@ -65,7 +83,8 @@ export function lobby(state, me, isHost, code, inviteUrl) {
       </div>
       <span class="soft" style="font-size:14px">Friends open the site and type the code, or use the invite link.</span>
     </section>
-    <section class="panel"><span class="label">Players (${state.players.length}/4)</span>${seats}</section>
+    <section class="seats" aria-label="Players (${state.players.length} of 4)">${seats}</section>
+    ${picker}
     <section class="panel">
       <span class="label">House rules ${isHost ? '' : '· set by the host'}</span>
       <label class="toggle"><input type="checkbox" data-rule="jackpot" ${r.jackpot ? 'checked' : ''} ${dis}> Taxes and fines go to a Zero-G Lounge jackpot</label>
@@ -107,7 +126,8 @@ function board(state, ui) {
     const pr = state.props[i];
     const corner = i % 10 === 0;
     const toks = state.players.filter((p) => !p.bankrupt && p.pos === i)
-      .map((p) => `<span class="token" style="background:${p.color}" title="${esc(p.name)}${p.inJail ? ' (in the Airlock)' : ''}"></span>`).join('');
+      .map((p) => `<span class="token" style="background:${p.color}" title="${esc(p.name)}${p.inJail ? ' (in the Airlock)' : ''}">${A.icon((A.BADGES[p.badge] || A.BADGES.comet).d, { color: '#0e1420', width: 2.4 })}</span>`).join('');
+    const art = A.tileArt(t);
     let strip = '';
     if (t.set) {
       const lv = pr.level;
@@ -117,7 +137,7 @@ function board(state, ui) {
     const sub = t.price ? (pr.owner ? (pr.mortgaged ? 'mortgaged' : '') : money(t.price)) : (t.sub || (t.amount ? `pay ${money(t.amount)}` : ''));
     const label = `${t.name}${t.price ? `, ${pr.owner ? `owned by ${state.players.find((p) => p.id === pr.owner)?.name}` : `for sale ${money(t.price)}`}` : ''}`;
     return `<button class="tile${corner ? ' corner' : ''}${pr?.mortgaged ? ' mort' : ''}${ui.selected === i ? ' sel' : ''}" style="grid-row:${row};grid-column:${col}" data-act="select" data-tile="${i}" aria-label="${esc(label)}">
-      ${strip}<div class="body"><span class="nm">${esc(corner ? t.name.toUpperCase() : t.name)}</span>${sub ? `<span class="sb">${esc(sub)}</span>` : ''}${toks ? `<div class="tokens">${toks}</div>` : ''}</div>
+      ${strip}<div class="body">${A.icon(art.d, { cls: 'ti', color: art.color })}<span class="nm">${esc(corner ? t.name.toUpperCase() : t.name)}</span>${sub ? `<span class="sb">${esc(sub)}</span>` : ''}${toks ? `<div class="tokens">${toks}</div>` : ''}</div>
       <div class="own" style="background:${pr?.owner ? colorOf[pr.owner] : 'transparent'}"></div></button>`;
   }).join('');
 
@@ -125,10 +145,12 @@ function board(state, ui) {
   const roller = roll && state.players.find((p) => p.id === roll.by);
   const card = state.lastCard;
   const mid = `<div class="mid">
-    <div class="title">ORBIT ESTATES</div>
+    <svg class="orbit-bg" viewBox="0 0 720 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="90" cy="80" r="1.5" fill="#3a4a66"/><circle cx="620" cy="120" r="2" fill="#3a4a66"/><circle cx="560" cy="610" r="1.5" fill="#3a4a66"/><circle cx="140" cy="560" r="2" fill="#3a4a66"/><circle cx="400" cy="60" r="1" fill="#3a4a66"/><circle cx="660" cy="400" r="1.5" fill="#3a4a66"/><ellipse cx="360" cy="360" rx="330" ry="110" fill="none" stroke="#1c2638" stroke-width="2" transform="rotate(-18 360 360)"/></svg>
+    <div style="width:15cqw;height:15cqw">${A.logoMark('100%')}</div>
+    <div style="display:flex;flex-direction:column;align-items:center"><span class="title">ORBIT</span><span class="display" style="font-size:2.4cqw;letter-spacing:1.2cqw;color:var(--gold);font-weight:500">ESTATES</span></div>
     <div class="dice">${roll ? die(roll.dice[0]) + die(roll.dice[1]) : die(1) + die(1)}</div>
     <div class="soft" style="font-size:max(12px,1.6cqw)">${roll ? `${esc(roller?.name)} rolled ${roll.dice[0] + roll.dice[1]}` : 'Roll to begin'}</div>
-    ${card ? `<div class="card-drawn ${card.deck}"><strong>${card.deck === 'signal' ? 'SIGNAL' : 'CARGO DROP'}</strong><br>${esc(card.text)}</div>` : ''}
+    ${card ? `<div class="card-drawn ${card.deck}">${A.icon(A.SPECIAL[card.deck].d, { size: 28, color: card.deck === 'signal' ? '#e5daff' : '#d8f0ff' })}<strong>${card.deck === 'signal' ? 'SIGNAL' : 'CARGO DROP'}</strong><br>${esc(card.text)}</div>` : ''}
     ${state.rules.jackpot ? `<div><div class="label">Lounge jackpot</div><div class="jackpot">${money(state.jackpot)}</div></div>` : ''}
   </div>`;
   return `<div class="board">${tiles}${mid}</div>`;
@@ -149,7 +171,8 @@ export function propCard(state, i, highlightLevel = true) {
   } else if (t.type === 'utility') {
     rows = '<span>1 owned: 4× dice</span><span>Both: 10× dice</span>';
   }
-  return `<div class="prop-card"><div class="hd" style="background:${head}">${esc(t.name)}</div><div class="bd">${rows}<span>Mortgage ${money(t.price / 2)}</span></div></div>`;
+  const art = A.tileArt(t);
+  return `<div class="prop-card"><div class="hd" style="background:${head}">${A.icon(art.d, { size: 26, color: t.set ? '#fff' : art.color })}${esc(t.name)}</div><div class="bd">${rows}<span>Mortgage ${money(t.price / 2)}</span></div></div>`;
 }
 
 function turnPanel(state, me, isHost) {
@@ -165,7 +188,7 @@ function turnPanel(state, me, isHost) {
       <button class="btn danger" data-act="bankrupt">Declare bankruptcy</button>` : '';
     const skip = isHost && !cur.online ? `<button class="btn" data-act="forceEndTurn">${esc(cur.name)} is offline — skip their turn</button>` : '';
     return `<section class="panel"><span class="label">Round ${t.round}</span>
-      <div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${cur.color}"></span><span style="font-size:18px;font-weight:600">${esc(cur.name)}'s turn</span></div>
+      <div style="display:flex;align-items:center;gap:10px">${A.badge(cur, 34)}<span style="font-size:18px;font-weight:600">${esc(cur.name)}'s turn</span></div>
       <span class="soft" style="font-size:14px">${state.auction ? 'Auction in progress.' : t.pending?.type === 'buy' ? `Deciding whether to buy ${esc(TILES[t.pending.tile].name)}.` : t.rolled ? 'Managing properties…' : 'About to roll.'}</span>
       ${debt}${skip}</section>`;
   }
@@ -178,7 +201,7 @@ function turnPanel(state, me, isHost) {
     const setNote = tile.set ? setHint(state, me, tile.set) : '';
     body = `<div style="display:flex;gap:14px">${propCard(state, i, false)}
       <div style="display:flex;flex-direction:column;gap:8px"><span class="display" style="font-size:22px;font-weight:700;line-height:1.2">${esc(tile.name)} is for sale</span>
-      <span class="soft" style="font-size:14px;line-height:1.5">${money(tile.price)}${tile.set ? ` · ${SET_NAMES[tile.set]} set` : ''}. ${esc(setNote)}</span></div></div>
+      <span class="soft" style="font-size:14px;line-height:1.5">${money(tile.price)}${tile.set ? ` · ${SET_NAMES[tile.set]} district` : ''}. ${esc(setNote)}</span></div></div>
       <div class="row"><button class="btn primary" data-act="buy" ${afford ? '' : 'disabled'}>${afford ? `Buy for ${money(tile.price)}` : `Can't afford (${money(tile.price)})`}</button>
       <button class="btn" data-act="decline">${state.rules.auctions ? 'Send to auction' : "Don't buy"}</button></div>`;
   } else if (st.blocked === 'debt') {
@@ -254,7 +277,7 @@ function tradePanels(state, me) {
     const from = E.player(state, t.from); const to = E.player(state, t.to);
     if (t.to === me) {
       return `<section class="panel" style="border-color:${from.color}">
-        <span class="label" style="color:${from.color}">Trade offer from ${esc(from.name)}</span>
+        <div style="display:flex;align-items:center;gap:10px">${A.badge(from, 30)}<span class="label" style="color:${from.color}">Trade offer from ${esc(from.name)}</span></div>
         <div class="trade-cols"><div><span class="muted" style="font-size:13px">You get</span>${tradeSummary(state, t.give, from.name)}</div>
         <div><span class="muted" style="font-size:13px">You give</span>${tradeSummary(state, t.get, 'you')}</div></div>
         <div class="row"><button class="btn primary" data-act="acceptTrade" data-id="${t.id}">Accept</button>
@@ -307,13 +330,13 @@ function playersPanel(state, me) {
     ].filter(Boolean).join(' · ');
     const canTrade = !p.bankrupt && p.id !== me && !E.player(state, me)?.bankrupt;
     return `<div class="pl${p.bankrupt ? ' out' : ''}">
-      <span class="dot" style="background:${p.color}"></span>
+      ${A.badge(p, 38, p.id === cur.id && !p.bankrupt ? p.color : '')}
       <div style="flex:1;display:flex;flex-direction:column;min-width:0"><span style="font-weight:600">${esc(p.name)}${p.id === me ? ' (you)' : ''} ${p.id === cur.id && !p.bankrupt ? '<span class="turnmark">● playing</span>' : ''}</span>
       <span class="muted" style="font-size:12px">${esc(info)}</span></div>
       ${canTrade ? `<button class="btn small" data-act="openTrade" data-id="${esc(p.id)}">Trade</button>` : ''}
       <span class="cash" style="${p.cash < 0 ? 'color:var(--warn)' : ''}">${money(p.cash)}</span></div>`;
   }).join('');
-  return `<section class="panel" style="gap:4px"><span class="label" style="margin-bottom:4px">Players</span>${rows}</section>`;
+  return `<section class="panel" style="gap:4px"><span class="label" style="margin-bottom:4px">Crew</span>${rows}</section>`;
 }
 
 function myProps(state, me) {
@@ -353,7 +376,7 @@ export function game(state, me, isHost, code, ui) {
   return `
   <div class="game">
     <header class="topbar">
-      <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="brand">Orbit Estates</span>
+      <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="brandrow">${A.smallMark(32)}<span class="name">ORBIT <span>ESTATES</span></span></span>
       <span class="muted" style="font-size:14px">Room ${esc(code)} · House rules: ${esc(rules)}</span></div>
       <div style="display:flex;align-items:center;gap:12px"><span class="muted" style="font-size:13px">${isHost ? 'Hosted by you — keep this tab open' : 'Connected'} · ${online} online</span>
       <button class="btn small" data-act="leave">Leave</button></div>
@@ -379,8 +402,9 @@ function gameOver(state, me, isHost) {
   const ranked = [...state.players].sort((a, b) => E.netWorth(state, b) - E.netWorth(state, a));
   return `<div class="overlay-win"><div class="modal" style="width:min(520px,100%);text-align:center">
     <span class="label" style="color:var(--gold)">Game over</span>
+    <div style="display:flex;justify-content:center">${w ? A.badge(w, 96, w.color) : ''}</div>
     <h2 style="margin:0;font-size:40px;color:${w?.color}">${esc(w?.name)} wins!</h2>
-    <div>${ranked.map((p, k) => `<div class="pl"><span class="dot" style="background:${p.color}"></span><span style="flex:1;text-align:left">${k + 1}. ${esc(p.name)}</span><span class="muted">${p.bankrupt ? 'bankrupt' : money(E.netWorth(state, p))}</span></div>`).join('')}</div>
+    <div>${ranked.map((p, k) => `<div class="pl">${A.badge(p, 30)}<span style="flex:1;text-align:left">${k + 1}. ${esc(p.name)}</span><span class="muted">${p.bankrupt ? 'bankrupt' : money(E.netWorth(state, p))}</span></div>`).join('')}</div>
     ${isHost ? '<button class="btn primary" data-act="newGame">Back to the lobby</button>' : '<span class="soft">The host can start a new game.</span>'}
   </div></div>`;
 }

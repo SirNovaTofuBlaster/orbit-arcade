@@ -185,6 +185,9 @@ function hostAct(pid, action, onError) {
         for (const [c, p] of app.conns) if (p === target) { app.net.send(c, { t: 'reject', msg: 'The host removed you from the room.' }); app.conns.delete(c); setTimeout(() => app.net.drop(c), 300); }
         break;
       }
+      case 'setLook':
+        E.setLook(s, pid, { badge: action.badge, color: action.color });
+        break;
       case 'leaveLobby':
         if (s.phase === 'lobby' && !isHostPlayer) {
           E.removePlayer(s, pid);
@@ -303,6 +306,8 @@ document.addEventListener('click', (ev) => {
     case 'start': act({ type: 'start' }); break;
     case 'kick': act({ type: 'kick', id: el.dataset.id }); break;
     case 'newGame': act({ type: 'newGame' }); break;
+    case 'pickBadge': act({ type: 'setLook', badge: el.dataset.badge }); break;
+    case 'pickColor': act({ type: 'setLook', color: el.dataset.color }); break;
     case 'select': app.ui.selected = app.ui.selected === tile ? null : tile; render(); break;
     case 'roll': case 'buy': case 'decline': case 'endTurn': case 'payFine': case 'usePass': case 'auctionOut': case 'forceEndTurn':
       act({ type: a }); break;

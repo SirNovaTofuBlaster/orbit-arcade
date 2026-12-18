@@ -3,7 +3,7 @@
 
 import {
   TILES, SETS, DOCKS, UTILITIES, AIRLOCK, JAIL_FINE, OWNABLE,
-  SIGNAL_CARDS, CARGO_CARDS, PLAYER_COLORS,
+  SIGNAL_CARDS, CARGO_CARDS, PLAYER_COLORS, BADGE_KEYS,
 } from './board.js';
 
 export const DEFAULT_RULES = { jackpot: true, doubleLaunch: true, auctions: true, startCash: 1500 };
@@ -42,15 +42,33 @@ export function addPlayer(state, id, name) {
   if (state.players.length >= 4) fail('The room is full (4 players).');
   const used = new Set(state.players.map((p) => p.color));
   const color = PLAYER_COLORS.find((c) => !used.has(c));
+  const usedB = new Set(state.players.map((p) => p.badge));
+  const badge = BADGE_KEYS.find((k) => !usedB.has(k));
   let clean = String(name || '').trim().slice(0, 16) || 'Player';
   const names = new Set(state.players.map((p) => p.name.toLowerCase()));
   let n = 2; const base = clean;
   while (names.has(clean.toLowerCase())) clean = `${base} ${n++}`;
   state.players.push({
-    id, name: clean, color, cash: 0, pos: 0, inJail: false, jailTurns: 0,
+    id, name: clean, color, badge, cash: 0, pos: 0, inJail: false, jailTurns: 0,
     passes: 0, bankrupt: false, online: true, debtTo: null,
   });
   if (!state.hostId) state.hostId = id;
+  return state;
+}
+
+export function setLook(state, id, { badge, color } = {}) {
+  if (state.phase !== 'lobby') fail('You can only change your badge in the lobby.');
+  const p = player(state, id); if (!p) fail('Unknown player.');
+  if (badge !== undefined) {
+    if (!BADGE_KEYS.includes(badge)) fail('Unknown badge.');
+    if (state.players.some((o) => o.id !== id && o.badge === badge)) fail('Someone else has that badge.');
+    p.badge = badge;
+  }
+  if (color !== undefined) {
+    if (!PLAYER_COLORS.includes(color)) fail('Unknown colour.');
+    if (state.players.some((o) => o.id !== id && o.color === color)) fail('Someone else has that colour.');
+    p.color = color;
+  }
   return state;
 }
 
