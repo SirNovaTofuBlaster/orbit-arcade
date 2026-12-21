@@ -129,3 +129,15 @@ input[type=text], input[type=number], select { min-height: 44px; background: var
 .swatch:disabled { opacity: .3; }
 .prop-card .hd { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .card-drawn { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+/* rendered planets */
+.board { background: #05080f; }
+.tile { background: #111827; }
+.tile.corner { background: #141d2e; }
+.board .mid { background: #070b14; }
+.mid .orbit-bg { object-fit: cover; opacity: .9; }
+.tile .tp { width: max(16px, 3.8cqw); height: max(16px, 3.8cqw); flex: none; object-fit: contain; }
+.tile .tp.ring { width: max(22px, 5.6cqw); height: max(22px, 5.6cqw); margin: -0.9cqw -0.8cqw; }
+.tile.corner .tp { width: max(26px, 6.6cqw); height: max(26px, 6.6cqw); }
+.tile.corner .tp.big { width: max(36px, 10.5cqw); height: max(36px, 10.5cqw); margin: -2.3cqw -2cqw -2cqw; }
+.mid > div, .mid > span { text-shadow: 0 0 8px #05080f, 0 0 2px #05080f; }

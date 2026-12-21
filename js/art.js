@@ -72,3 +72,13 @@ export function smallMark(size = 32) {
 }
 
 export const wordmark = (big = 52) => `<span class="wordmark"><span style="font-size:${big}px">ORBIT</span><span class="est" style="font-size:${Math.round(big * 0.44)}px;letter-spacing:${Math.round(big * 0.2)}px">ESTATES</span></span>`;
+
+// Rendered planets (see tools/render_space.py). One per district, plus corners and docks.
+const SET_IMG = { brown: 'scrapyard', lblue: 'hydroponics', pink: 'neon', orange: 'freight', red: 'sunward', yellow: 'gold', green: 'biodomes', dblue: 'command' };
+const TYPE_IMG = { launch: 'launch', airlock: 'airlock', lounge: 'lounge', breach: 'breach', dock: 'dock' };
+export function tileImg(tile) {
+  const k = tile.set ? SET_IMG[tile.set] : TYPE_IMG[tile.type];
+  return k ? { src: `img/${k}.webp`, ringed: k === 'freight' || k === 'lounge', key: k } : null;
+}
+export const NEBULA = 'img/nebula.webp';
+export const LOUNGE_IMG = 'img/lounge.webp';

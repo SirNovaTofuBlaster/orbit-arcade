@@ -66,6 +66,8 @@ This plays hundreds of random bot games and checks rent, building, auctions, tra
 - `js/engine.js` — the rules (pure functions; the host runs every move through them)
 - `js/net.js` — PeerJS and local-tab connections
 - `js/ui.js` — screens
-- `js/art.js` — logo, player badges and space icons (all drawn as inline SVG)
+- `js/art.js` — logo, player badges and space icons (inline SVG)
+- `img/` — rendered planets, stars and the nebula background
+- `tools/render_space.py` — the script that renders them (`python3 tools/render_space.py img`, needs numpy and Pillow)
 - `js/main.js` — hosting, joining, reconnecting and wiring the clicks
 - `js/vendor/peerjs.min.js` — PeerJS 1.5.5 (MIT licence, see `PEERJS-LICENSE`)

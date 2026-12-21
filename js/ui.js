@@ -128,6 +128,8 @@ function board(state, ui) {
     const toks = state.players.filter((p) => !p.bankrupt && p.pos === i)
       .map((p) => `<span class="token" style="background:${p.color}" title="${esc(p.name)}${p.inJail ? ' (in the Airlock)' : ''}">${A.icon((A.BADGES[p.badge] || A.BADGES.comet).d, { color: '#0e1420', width: 2.4 })}</span>`).join('');
     const art = A.tileArt(t);
+    const pic = A.tileImg(t);
+    const visual = pic ? `<img class="tp${pic.ringed ? ' ring' : ''}${pic.key === 'lounge' ? ' big' : ''}" src="${pic.src}" alt="" loading="eager" decoding="async">` : A.icon(art.d, { cls: 'ti', color: art.color });
     let strip = '';
     if (t.set) {
       const lv = pr.level;
@@ -137,7 +139,7 @@ function board(state, ui) {
     const sub = t.price ? (pr.owner ? (pr.mortgaged ? 'mortgaged' : '') : money(t.price)) : (t.sub || (t.amount ? `pay ${money(t.amount)}` : ''));
     const label = `${t.name}${t.price ? `, ${pr.owner ? `owned by ${state.players.find((p) => p.id === pr.owner)?.name}` : `for sale ${money(t.price)}`}` : ''}`;
     return `<button class="tile${corner ? ' corner' : ''}${pr?.mortgaged ? ' mort' : ''}${ui.selected === i ? ' sel' : ''}" style="grid-row:${row};grid-column:${col}" data-act="select" data-tile="${i}" aria-label="${esc(label)}">
-      ${strip}<div class="body">${A.icon(art.d, { cls: 'ti', color: art.color })}<span class="nm">${esc(corner ? t.name.toUpperCase() : t.name)}</span>${sub ? `<span class="sb">${esc(sub)}</span>` : ''}${toks ? `<div class="tokens">${toks}</div>` : ''}</div>
+      ${strip}<div class="body">${visual}<span class="nm">${esc(corner ? t.name.toUpperCase() : t.name)}</span>${sub ? `<span class="sb">${esc(sub)}</span>` : ''}${toks ? `<div class="tokens">${toks}</div>` : ''}</div>
       <div class="own" style="background:${pr?.owner ? colorOf[pr.owner] : 'transparent'}"></div></button>`;
   }).join('');
 
@@ -145,8 +147,8 @@ function board(state, ui) {
   const roller = roll && state.players.find((p) => p.id === roll.by);
   const card = state.lastCard;
   const mid = `<div class="mid">
-    <svg class="orbit-bg" viewBox="0 0 720 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="90" cy="80" r="1.5" fill="#3a4a66"/><circle cx="620" cy="120" r="2" fill="#3a4a66"/><circle cx="560" cy="610" r="1.5" fill="#3a4a66"/><circle cx="140" cy="560" r="2" fill="#3a4a66"/><circle cx="400" cy="60" r="1" fill="#3a4a66"/><circle cx="660" cy="400" r="1.5" fill="#3a4a66"/><ellipse cx="360" cy="360" rx="330" ry="110" fill="none" stroke="#1c2638" stroke-width="2" transform="rotate(-18 360 360)"/></svg>
-    <div style="width:15cqw;height:15cqw">${A.logoMark('100%')}</div>
+    <img class="orbit-bg" src="${A.NEBULA}" alt="">
+    <img src="${A.LOUNGE_IMG}" alt="" style="width:26cqw;height:26cqw;margin:-5cqw 0 -6cqw">
     <div style="display:flex;flex-direction:column;align-items:center"><span class="title">ORBIT</span><span class="display" style="font-size:2.4cqw;letter-spacing:1.2cqw;color:var(--gold);font-weight:500">ESTATES</span></div>
     <div class="dice">${roll ? die(roll.dice[0]) + die(roll.dice[1]) : die(1) + die(1)}</div>
     <div class="soft" style="font-size:max(12px,1.6cqw)">${roll ? `${esc(roller?.name)} rolled ${roll.dice[0] + roll.dice[1]}` : 'Roll to begin'}</div>
@@ -172,7 +174,9 @@ export function propCard(state, i, highlightLevel = true) {
     rows = '<span>1 owned: 4× dice</span><span>Both: 10× dice</span>';
   }
   const art = A.tileArt(t);
-  return `<div class="prop-card"><div class="hd" style="background:${head}">${A.icon(art.d, { size: 26, color: t.set ? '#fff' : art.color })}${esc(t.name)}</div><div class="bd">${rows}<span>Mortgage ${money(t.price / 2)}</span></div></div>`;
+  const pic = A.tileImg(t);
+  const vis = pic ? `<img src="${pic.src}" alt="" style="width:${pic.ringed ? 72 : 52}px;height:${pic.ringed ? 72 : 52}px;margin:${pic.ringed ? '-14px 0 -12px' : '-4px 0 -2px'}">` : A.icon(art.d, { size: 26, color: t.set ? '#fff' : art.color });
+  return `<div class="prop-card"><div class="hd" style="background:${head}">${vis}${esc(t.name)}</div><div class="bd">${rows}<span>Mortgage ${money(t.price / 2)}</span></div></div>`;
 }
 
 function turnPanel(state, me, isHost) {
