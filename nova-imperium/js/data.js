@@ -1,8 +1,8 @@
 // Nova Imperium game data: map, planet types, buildings, research, ships and defences.
 // Times are in seconds at game speed 1. Production is per minute.
 
-export const MAP_W = 920;
-export const MAP_H = 700;
+export const MAP_W = 1500;
+export const MAP_H = 1100;
 
 // planet types: image key, label, production multipliers
 export const PLANET_TYPES = {
@@ -21,17 +21,23 @@ export const PLANET_TYPES = {
 
 // Capitals for each player slot (used in this order) and the neutral planets.
 export const CAPITALS = [
-  { name: 'Thal', x: 120, y: 120, img: 'hydroponics' },
-  { name: 'Senna', x: 800, y: 580, img: 'biodomes' },
-  { name: 'Ishka', x: 790, y: 110, img: 'command' },
-  { name: 'Brann', x: 120, y: 585, img: 'sunward' },
+  { name: 'Thal', x: 170, y: 160, img: 'hydroponics' },
+  { name: 'Senna', x: 1330, y: 940, img: 'biodomes' },
+  { name: 'Ishka', x: 1330, y: 160, img: 'command' },
+  { name: 'Brann', x: 170, y: 940, img: 'sunward' },
 ];
 export const NEUTRALS = [
-  ['Orin', 290, 85, 'desert'], ['Rhee', 230, 235, 'rocky'], ['Kessa', 370, 300, 'city'], ['Vael', 245, 420, 'volcanic'],
-  ['Tir', 95, 355, 'moon'], ['Ost', 330, 560, 'gas'], ['Ulm', 445, 470, 'desert'], ['Draxis', 505, 345, 'jungle'],
-  ['Halcyon', 560, 220, 'ice'], ['Morrow', 640, 100, 'gas'], ['Quell', 690, 255, 'rocky'], ['Zeph', 610, 430, 'ocean'],
-  ['Pell', 625, 610, 'desert'], ['Avo', 760, 430, 'volcanic'], ['Corda', 850, 300, 'ice'], ['Ix', 470, 630, 'moon'],
-  ['Lumen', 450, 120, 'icegiant'], ['Nadir', 260, 650, 'city'],
+  ['Orin', 95, 308, 'rocky'], ['Rhee', 362, 233, 'volcanic'], ['Kessa', 260, 354, 'jungle'], ['Vael', 1207, 793, 'icegiant'],
+  ['Tir', 1154, 993, 'city'], ['Ost', 1392, 721, 'ice'], ['Ulm', 1337, 373, 'moon'], ['Draxis', 1086, 121, 'desert'],
+  ['Halcyon', 1126, 274, 'gas'], ['Morrow', 386, 994, 'ocean'], ['Quell', 189, 727, 'desert'], ['Zeph', 300, 809, 'gas'],
+  ['Pell', 1015, 646, 'ocean'], ['Avo', 858, 512, 'rocky'], ['Corda', 714, 714, 'volcanic'], ['Ix', 950, 1033, 'jungle'],
+  ['Lumen', 100, 517, 'icegiant'], ['Nadir', 601, 915, 'city'], ['Bryn', 817, 926, 'ice'], ['Calyx', 448, 472, 'moon'],
+  ['Dorne', 871, 324, 'city'], ['Esk', 572, 619, 'ice'], ['Fennic', 603, 457, 'moon'], ['Gale', 532, 120, 'desert'],
+  ['Hesper', 535, 326, 'gas'], ['Iolan', 788, 212, 'ocean'], ['Jask', 422, 741, 'rocky'], ['Kora', 1212, 535, 'volcanic'],
+  ['Lyss', 958, 845, 'jungle'], ['Mirren', 304, 529, 'icegiant'], ['Noct', 967, 208, 'volcanic'], ['Oberon', 846, 749, 'jungle'],
+  ['Prax', 1005, 482, 'icegiant'], ['Quorra', 715, 557, 'city'], ['Riven', 735, 73, 'ice'], ['Sorrel', 681, 330, 'moon'],
+  ['Tamsin', 72, 798, 'desert'], ['Umbra', 887, 80, 'gas'], ['Vesk', 300, 72, 'ocean'], ['Wyn', 1381, 558, 'rocky'],
+  ['Xera', 694, 1026, 'gas'], ['Yorrow', 1092, 868, 'ocean'], ['Zarn', 1177, 401, 'rocky'], ['Astra', 564, 770, 'volcanic'],
 ];
 
 export const BUILDINGS = {

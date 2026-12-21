@@ -197,10 +197,10 @@ function galaxy(v, me, ui) {
     } else if (f.mission === 'spy') key = 'scout';
     return `<span class="fleet${f.hostile ? ' hostile' : ''}" style="color:${c}" data-fleet data-x1="${p.x1}" data-y1="${p.y1}" data-x2="${p.x2}" data-y2="${p.y2}" data-t1="${p.t1}" data-t2="${p.t2}"><span class="fl-s" style="transform:rotate(${ang.toFixed(0)}deg)">${sprite(key, c, 30)}</span><span class="fl-n">${tag}</span></span>`;
   }).join('');
-  const map = `<div class="map"><img class="neb" src="${A.NEBULA}" alt="">
+  const map = `<div class="map-scroll"><div class="map"><img class="neb" src="${A.NEBULA}" alt="">
     <svg class="lines" viewBox="0 0 ${MAP_W} ${MAP_H}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
     ${planets}${fleets}
-    <div class="legend">${v.players.map((p) => `<span style="color:${p.color}">● ${esc(p.name)}</span>`).join('')}<span style="color:#e5534b">● incoming</span></div></div>`;
+    <div class="legend">${v.players.map((p) => `<span style="color:${p.color}">● ${esc(p.name)}</span>`).join('')}<span style="color:#e5534b">● incoming</span></div></div></div>`;
   return `<div class="cols"><div class="main-col">${map}</div><aside class="side-col">${sel ? planetSide(v, me, sel) : '<div class="panel"><span class="soft">Click a planet to see it and send fleets.</span></div>'}${empires(v, me)}${logPanel(v)}</aside></div>`;
 }
 

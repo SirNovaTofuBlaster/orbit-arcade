@@ -182,7 +182,8 @@ export function fleetSpeed(pl, ships) {
   const sp = Math.min(...Object.keys(ships).filter((k) => ships[k] > 0).map((k) => UNITS[k].speed));
   return sp * (1 + 0.1 * tech(pl, 'drives'));
 }
-export const travelMs = (dist, speed, gameSpeed) => (10 + dist * 30 / speed) * 1000 / gameSpeed;
+// the galaxy is 1500 wide; 20 keeps a corner-to-corner flight close to the old 920-wide map's
+export const travelMs = (dist, speed, gameSpeed) => (10 + dist * 20 / speed) * 1000 / gameSpeed;
 export function invadeNeed(pt) {
   if (pt.capital) return 5;
   return Math.max(1, Math.ceil(sum(pt.b) / 10));

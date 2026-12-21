@@ -1,6 +1,6 @@
 import * as E from './engine.js';
 import * as UI from './ui.js';
-import { SHIP_KEYS, UNITS } from './data.js';
+import { SHIP_KEYS, UNITS, MAP_W, MAP_H } from './data.js';
 import { aiStep, thinkEvery } from './ai.js';
 import { hostRoom, joinRoom } from '../../shared/net.js';
 
@@ -98,8 +98,8 @@ function live() {
   }
   for (const el of document.querySelectorAll('[data-fleet]')) {
     const d = el.dataset; const t = Math.max(0, Math.min(1, (now - d.t1) / Math.max(1, d.t2 - d.t1)));
-    el.style.left = `${((+d.x1 + (d.x2 - d.x1) * t) / 920) * 100}%`;
-    el.style.top = `${((+d.y1 + (d.y2 - d.y1) * t) / 700) * 100}%`;
+    el.style.left = `${((+d.x1 + (d.x2 - d.x1) * t) / MAP_W) * 100}%`;
+    el.style.top = `${((+d.y1 + (d.y2 - d.y1) * t) / MAP_H) * 100}%`;
   }
 }
 setInterval(live, 250);
