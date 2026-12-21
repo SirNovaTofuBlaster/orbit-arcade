@@ -1,5 +1,7 @@
 # Orbit Arcade
 
+**Play: https://sirnovatofublaster.github.io/orbit-arcade/**
+
 Multiplayer browser games for 2–4 friends. One person hosts from their browser, everyone else joins with a room code. It's a static site with no server and no accounts. Players connect directly to each other over WebRTC (via [PeerJS](https://peerjs.com)).
 
 - **Homepage:** `index.html` lists the games.
