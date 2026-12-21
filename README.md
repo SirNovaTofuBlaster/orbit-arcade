@@ -6,6 +6,7 @@ Multiplayer browser games for 2–4 friends. One person hosts from their browser
 
 - **Homepage:** `index.html` lists the games.
 - **Orbit Estates:** `orbit-estates/`, a space-station property trading game.
+- **Nova Imperium:** `nova-imperium/`, a real-time space empire game (OGame style): build, research, send fleets, raid and invade.
 - **Shared code:** `shared/` holds the networking (`net.js`), artwork (`art.js`), rendered planets (`img/`) and PeerJS (`vendor/`).
 
 Old Orbit Estates invite links that point at the site root are forwarded to the game automatically.
@@ -86,3 +87,18 @@ This plays hundreds of random bot games and checks rent, building, auctions, tra
 - `shared/vendor/peerjs.min.js` — PeerJS 1.5.5 (MIT licence, see `PEERJS-LICENSE`)
 - `tools/render_space.py` — renders the planets (`python3 tools/render_space.py shared/img`, needs numpy and Pillow)
 - `test/orbit-sim.mjs` — rules tests (`npm test`)
+
+---
+
+# Nova Imperium
+
+A real-time space empire game for 2–4 players. Everything runs on timers: buildings, research, ship production and fleet flights. The host's browser keeps the galaxy's clock, and the host can pause for breaks.
+
+- **Economy:** Mineral Mines and Trade Hubs produce resources and need energy from Fusion Plants. Each planet type has its own bonuses.
+- **Research:** Weapons, Shields and Armour make units stronger in battle. Drives speed up fleets, Mining boosts income, and Astrophysics lets you hold more planets.
+- **Fleets:** send them to Spy, Attack (raid for loot), Colonize, Invade (take a planet with Troop Carriers) or Deploy. They take real time to fly there and back, and you can recall them.
+- **Combat:** fleets fight on arrival against every ship and defence on the planet, for up to 6 rounds. Shields recharge each round, damaged ships can explode, and 70% of destroyed defences are repaired afterwards.
+- **Winning:** take every homeworld, or have the highest score when time runs out.
+- **Fog of war:** you only see your own fleets, enemy fleets heading for your planets, and what your scouts report.
+
+Files: `nova-imperium/js/data.js` (all the numbers), `engine.js` (rules, clock, combat), `ui.js` (screens), `main.js` (hosting and live updates). Tests: `test/nova-sim.mjs`. To try it alone, open `nova-imperium/?local=1` in several tabs.
