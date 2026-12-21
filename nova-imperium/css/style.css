@@ -122,3 +122,9 @@ table.units th { color: var(--muted); font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #3a2323; border: 1px solid #6b3a3a; color: #ffd2c6; padding: 11px 16px; border-radius: 10px; font-size: 14px; z-index: 40; max-width: 92vw; }
 .toast.info { background: var(--panel); border-color: var(--line2); color: var(--text); }
 @media (max-width: 640px) { .map .legend { display: none; } .pl .nm { font-size: 9px; } }
+
+.bcard .bstat { font-size: 12px; min-height: 18px; }
+.bcard .bar.idle { visibility: hidden; }
+.bcard .soft:not(.bstat) { min-height: 36px; }
+.bq .line { min-height: 46px; }
+.qempty { width: 34px; height: 34px; border-radius: 8px; border: 1px dashed var(--line2); flex: none; }

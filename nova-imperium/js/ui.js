@@ -253,20 +253,20 @@ function planetTab(v, me, ui) {
   const cards = BUILDING_KEYS.map((k) => {
     const d = BUILDINGS[k]; const L = pt.b[k]; const next = E.nextLevel(pt, k); const c = E.buildingCost(k, next); const busy = pt.build?.key === k;
     const queued = (pt.bq || []).filter((q) => q.key === k).length;
-    let action = '';
-    if (busy) action += `<div class="bar"><i data-bar data-s="${pt.build.startedAt}" data-e="${pt.build.endsAt}"></i></div><span class="soft" style="font-size:12px">Upgrading to ${L + 1} · <span data-cd="${pt.build.endsAt}">${fmt(pt.build.endsAt - ui.now)}</span>${queued ? ` · ${queued} more queued` : ''}</span>`;
-    else if (queued) action += `<span class="soft" style="font-size:12px">${queued} upgrade${queued > 1 ? 's' : ''} queued</span>`;
-    if (!busy || slot) {
-      const label = pt.build ? `Queue level ${next + 1}` : `Upgrade to ${next + 1}`;
-      action += `<button class="btn small" data-act="build" data-key="${k}" data-id="${pt.id}" ${!slot || pl.res.min < c.min || pl.res.cr < c.cr ? 'disabled' : ''}>${ic('up', 14)}${label} · ${fmt(E.buildMs(c, S, pl))}</button>`;
-    }
+    // fixed layout: a progress bar, one status line and one button on every card, so nothing jumps
+    const bar = busy ? `<i data-bar data-s="${pt.build.startedAt}" data-e="${pt.build.endsAt}"></i>` : '';
+    const status = busy ? `Upgrading to ${L + 1} · <span data-cd="${pt.build.endsAt}">${fmt(pt.build.endsAt - ui.now)}</span>${queued ? ` · ${queued} more queued` : ''}`
+      : queued ? `${queued} upgrade${queued > 1 ? 's' : ''} queued` : '';
+    const label = !slot ? 'Queue full' : pt.build ? `Queue level ${next + 1}` : `Upgrade to ${next + 1}`;
+    const action = `<div class="bar${busy ? '' : ' idle'}">${bar}</div><span class="soft bstat">${status}</span>
+      <button class="btn small" data-act="build" data-key="${k}" data-id="${pt.id}" ${!slot || pl.res.min < c.min || pl.res.cr < c.cr ? 'disabled' : ''}>${ic('up', 14)}${label}${slot ? ` · ${fmt(E.buildMs(c, S, pl))}` : ''}</button>`;
     return `<div class="card bcard${busy ? ' busy' : ''}"><div class="bimg"><img src="${BIMG(k)}" alt="" loading="lazy"><span class="lvl">Lv ${L}</span></div><strong>${d.name}</strong>
       <span class="soft" style="font-size:13px">${d.desc}</span>${costHtml(c, pl)}${action}</div>`;
   }).join('');
   const qItems = [pt.build && { ...pt.build, active: true }, ...(pt.bq || [])].filter(Boolean);
   const queuePanel = `<section class="panel hi bq"><div class="row" style="justify-content:space-between"><span class="label" style="color:var(--accent)">Construction queue · ${used}/${cap} slots</span>
-      ${qItems.length ? `<button class="btn small" data-act="cancelBuild" data-id="${pt.id}">Cancel ${qItems.length > 1 ? 'last' : ''} (full refund)</button>` : ''}</div>
-    ${qItems.length ? qItems.map((q, i) => `<div class="line"><img src="${BIMG(q.key)}" alt="" style="width:34px;height:34px;border-radius:8px"><span style="flex:1">${i + 1}. ${BUILDINGS[q.key].name}</span>${q.active ? `<span class="mono" style="font-size:13px"><span data-cd="${q.endsAt}">${fmt(q.endsAt - ui.now)}</span></span>` : '<span class="muted" style="font-size:12px">waiting</span>'}</div>`).join('') : '<span class="muted">Nothing being built.</span>'}
+      <button class="btn small" data-act="cancelBuild" data-id="${pt.id}" ${qItems.length ? '' : 'disabled'}>Cancel last (full refund)</button></div>
+    ${Array.from({ length: cap }, (_, i) => qItems[i] || null).map((q, i) => !q ? `<div class="line"><span class="qempty"></span><span class="muted" style="flex:1">${i + 1}. Empty slot</span></div>` : `<div class="line"><img src="${BIMG(q.key)}" alt="" style="width:34px;height:34px;border-radius:8px"><span style="flex:1">${i + 1}. ${BUILDINGS[q.key].name}</span>${q.active ? `<span class="mono" style="font-size:13px"><span data-cd="${q.endsAt}">${fmt(q.endsAt - ui.now)}</span></span>` : '<span class="muted" style="font-size:12px">waiting</span>'}</div>`).join('')}
     ${cap === 1 ? '<span class="muted" style="font-size:12px">Research Construction Logistics to queue more than one upgrade.</span>' : ''}</section>`;
   return `${planetPicker(v, me, pt, 'pickPlanet')}
     <div class="planet-head" style="margin-top:12px"><img class="neb" src="${A.NEBULA}" alt="">
