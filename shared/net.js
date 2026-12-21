@@ -3,7 +3,6 @@
 //  - PeerJS (WebRTC), for real games across the internet
 //  - BroadcastChannel (?local in the URL), for testing with several tabs in one browser
 
-const PREFIX = 'orbit-estates-v1-';
 
 function makeId() {
   return Math.random().toString(36).slice(2, 10);
@@ -11,13 +10,13 @@ function makeId() {
 
 // ---------------- host ----------------
 
-export function hostRoom(code, local, handlers) {
-  return local ? hostLocal(code, handlers) : hostPeer(code, handlers);
+export function hostRoom(code, local, handlers, prefix) {
+  return local ? hostLocal(prefix + code, handlers) : hostPeer(prefix + code, handlers);
 }
 
 function hostPeer(code, { onOpen, onData, onClose }) {
   return new Promise((resolve, reject) => {
-    const peer = new window.Peer(PREFIX + code, { debug: 1 });
+    const peer = new window.Peer(code, { debug: 1 });
     const conns = new Map();
     let opened = false;
     peer.on('open', () => {
@@ -46,7 +45,7 @@ function hostPeer(code, { onOpen, onData, onClose }) {
 }
 
 function hostLocal(code, { onOpen, onData, onClose }) {
-  const ch = new BroadcastChannel(PREFIX + code);
+  const ch = new BroadcastChannel(code);
   const known = new Set();
   ch.onmessage = (e) => {
     const m = e.data;
@@ -65,8 +64,8 @@ function hostLocal(code, { onOpen, onData, onClose }) {
 
 // ---------------- client ----------------
 
-export function joinRoom(code, local, handlers) {
-  return local ? joinLocal(code, handlers) : joinPeer(code, handlers);
+export function joinRoom(code, local, handlers, prefix) {
+  return local ? joinLocal(prefix + code, handlers) : joinPeer(prefix + code, handlers);
 }
 
 function joinPeer(code, { onData, onClose }) {
@@ -77,7 +76,7 @@ function joinPeer(code, { onData, onClose }) {
       if (!done) { done = true; peer.destroy(); reject(new Error("Couldn't reach the room. Check the code and that the host is online.")); }
     }, 15000);
     peer.on('open', () => {
-      const conn = peer.connect(PREFIX + code, { serialization: 'json', reliable: true });
+      const conn = peer.connect(code, { serialization: 'json', reliable: true });
       conn.on('open', () => {
         if (done) return;
         done = true; clearTimeout(timer);
@@ -96,7 +95,7 @@ function joinPeer(code, { onData, onClose }) {
 }
 
 function joinLocal(code, { onData, onClose }) {
-  const ch = new BroadcastChannel(PREFIX + code);
+  const ch = new BroadcastChannel(code);
   const me = makeId();
   ch.onmessage = (e) => {
     const m = e.data;

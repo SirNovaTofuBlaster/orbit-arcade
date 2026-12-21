@@ -78,7 +78,8 @@ const SET_IMG = { brown: 'scrapyard', lblue: 'hydroponics', pink: 'neon', orange
 const TYPE_IMG = { launch: 'launch', airlock: 'airlock', lounge: 'lounge', breach: 'breach', dock: 'dock' };
 export function tileImg(tile) {
   const k = tile.set ? SET_IMG[tile.set] : TYPE_IMG[tile.type];
-  return k ? { src: `img/${k}.webp`, ringed: k === 'freight' || k === 'lounge', key: k } : null;
+  return k ? { src: new URL(`./img/${k}.webp`, import.meta.url).href, ringed: k === 'freight' || k === 'lounge', key: k } : null;
 }
-export const NEBULA = 'img/nebula.webp';
-export const LOUNGE_IMG = 'img/lounge.webp';
+export const NEBULA = new URL('./img/nebula.webp', import.meta.url).href;
+export const planetImg = (k) => new URL(`./img/${k}.webp`, import.meta.url).href;
+export const LOUNGE_IMG = new URL('./img/lounge.webp', import.meta.url).href;

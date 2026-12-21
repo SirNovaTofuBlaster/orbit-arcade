@@ -3,18 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Orbit Estates</title>
-<meta name="description" content="A space-station property trading game for 2–4 friends, played in the browser.">
+<title>Orbit Arcade — browser games for friends</title>
+<meta name="description" content="Free multiplayer browser games for 2–4 friends. One person hosts, everyone joins with a room code.">
+<script>
+  // Old Orbit Estates invite links pointed at the site root: send them to the game.
+  if (/[?&](room|local)=/.test(location.search)) location.replace('orbit-estates/' + location.search);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 17 A14 5 0 0 1 30 15' fill='none' stroke='%23f2cc4a' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='%234fd1c5'/%3E%3Cpath d='M8.4 13 Q16 11.5 23.6 13' fill='none' stroke='%232f9e93' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M2 17 A14 5 0 0 0 30 15' fill='none' stroke='%23f2cc4a' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
-<script src="js/vendor/peerjs.min.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 17 A14 5 0 0 1 30 15' fill='none' stroke='%23f2cc4a' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='%234fd1c5'/%3E%3Cpath d='M2 17 A14 5 0 0 0 30 15' fill='none' stroke='%23f2cc4a' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root { --bg: #05080f; --panel: #0e1524; --line: #1f2a40; --text: #e6ecf5; --muted: #9aa8bf; --soft: #c4cfdf; --accent: #4fd1c5; --gold: #f2cc4a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+  .hero .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .8; }
+  .hero .inner { position: relative; padding: 56px 20px 64px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap; max-width: 1120px; margin: 0 auto; }
+  .brand { font-family: 'Space Grotesk', sans-serif; font-weight: 700; letter-spacing: 3px; line-height: 1; margin: 0; font-size: clamp(40px, 7vw, 64px); }
+  .brand span { color: var(--gold); font-weight: 500; }
+  .tag { margin: 12px 0 0; font-size: 18px; color: var(--soft); max-width: 560px; line-height: 1.5; text-shadow: 0 0 10px var(--bg); }
+  h2 { font-family: 'Space Grotesk', sans-serif; font-size: 26px; margin: 0; }
+  .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin: 22px 0 48px; }
+  .game { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+  .game:hover { border-color: var(--accent); transform: translateY(-2px); }
+  @media (prefers-reduced-motion: reduce) { .game { transition: none; } .game:hover { transform: none; } }
+  .game .art { position: relative; height: 190px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .game .art .neb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .7; }
+  .game .art .planet { position: relative; width: 250px; height: 250px; }
+  .game .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .game h3 { font-family: 'Space Grotesk', sans-serif; font-size: 24px; margin: 0; }
+  .game p { margin: 0; color: var(--soft); line-height: 1.5; font-size: 15px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 12px; color: var(--soft); border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; }
+  .play { margin-top: auto; align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 10px; background: var(--accent); color: var(--bg); font-weight: 700; }
+  .soon { border-style: dashed; justify-content: center; align-items: center; text-align: center; padding: 32px; color: var(--muted); min-height: 300px; }
+  .soon:hover { border-color: var(--line); transform: none; }
+  .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 22px 0 56px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .step .n { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--accent); font-size: 14px; letter-spacing: 1px; }
+  .step strong { font-size: 16px; }
+  .step span { color: var(--soft); font-size: 14px; line-height: 1.5; }
+  footer { border-top: 1px solid var(--line); padding: 20px 0 32px; color: var(--muted); font-size: 13px; }
+</style>
 </head>
 <body>
-<div id="app"></div>
-<div id="modal"></div>
-<noscript><p style="padding:24px">Orbit Estates needs JavaScript turned on.</p></noscript>
-<script type="module" src="js/main.js"></script>
+<header class="hero">
+  <img class="bg" src="shared/img/nebula.webp" alt="">
+  <div class="inner">
+    <svg width="120" height="120" viewBox="0 0 200 200" aria-hidden="true">
+      <g transform="rotate(-18 100 104)"><path d="M8 104 A92 26 0 0 1 192 104" fill="none" stroke="#f2cc4a" stroke-width="7" stroke-linecap="round"/></g>
+      <circle cx="100" cy="104" r="56" fill="#4fd1c5"/>
+      <path d="M52 84 Q100 74 148 84" fill="none" stroke="#2f9e93" stroke-width="7" stroke-linecap="round"/>
+      <path d="M45 108 Q100 98 155 108" fill="none" stroke="#2f9e93" stroke-width="5" stroke-linecap="round"/>
+      <path d="M56 130 Q100 122 144 130" fill="none" stroke="#2f9e93" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="80" cy="66" r="7" fill="#8be6dc"/>
+      <g transform="rotate(-18 100 104)"><path d="M8 104 A92 26 0 0 0 192 104" fill="none" stroke="#f2cc4a" stroke-width="7" stroke-linecap="round"/><rect x="176" y="112" width="18" height="12" rx="3" fill="#e6ecf5"/></g>
+    </svg>
+    <div>
+      <h1 class="brand">ORBIT <span>ARCADE</span></h1>
+      <p class="tag">Strategy games for you and up to three friends, right in the browser. No accounts, no downloads: one person hosts, everyone else joins with a code.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section style="margin-top: 40px" aria-labelledby="games-h">
+    <h2 id="games-h">Games</h2>
+    <div class="games">
+      <a class="game" href="orbit-estates/">
+        <div class="art">
+          <img class="neb" src="shared/img/nebula.webp" alt="">
+          <img class="planet" src="shared/img/freight.webp" alt="">
+        </div>
+        <div class="body">
+          <h3>Orbit Estates</h3>
+          <p>Buy up the space station, build domes and towers, trade and auction your way to the top, and bankrupt your friends.</p>
+          <div class="chips"><span class="chip">2–4 players</span><span class="chip">60–90 min</span><span class="chip">Property trading</span></div>
+          <span class="play">Play</span>
+        </div>
+      </a>
+      <div class="game soon">
+        <div style="display: flex; flex-direction: column; gap: 8px; align-items: center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#5d6b82" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <strong style="color: var(--soft); font-size: 16px">More games on the way</strong>
+          <span style="font-size: 14px">New ones land here as they're built.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <div class="how">
+      <div class="step"><span class="n">1 · HOST</span><strong>Open a game and click Host</strong><span>Your browser runs the game, so keep the tab open while you play.</span></div>
+      <div class="step"><span class="n">2 · INVITE</span><strong>Share the room code</strong><span>Send the code or invite link to your friends on any device and any browser.</span></div>
+      <div class="step"><span class="n">3 · PLAY</span><strong>Everyone joins, the host starts</strong><span>Lost connection? Reload the page and you'll get your seat back.</span></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Players connect directly to each other with <a href="https://peerjs.com">PeerJS</a>. Nothing is stored on a server.</div>
+</footer>
 </body>
 </html>

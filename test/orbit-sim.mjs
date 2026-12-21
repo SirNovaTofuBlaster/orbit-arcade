@@ -1,8 +1,8 @@
 // Run: node test/sim.mjs
 // Plays many random 2–4 player games and checks the rules hold, plus a few targeted cases.
 import assert from 'node:assert/strict';
-import * as E from '../js/engine.js';
-import { TILES, OWNABLE, SETS } from '../js/board.js';
+import * as E from '../orbit-estates/js/engine.js';
+import { TILES, OWNABLE, SETS } from '../orbit-estates/js/board.js';
 
 function seeded(seed) {
   let s = seed >>> 0;

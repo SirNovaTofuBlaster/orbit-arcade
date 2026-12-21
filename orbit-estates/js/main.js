@@ -1,6 +1,6 @@
 import * as E from './engine.js';
 import * as UI from './ui.js';
-import { hostRoom, joinRoom } from './net.js';
+import { hostRoom, joinRoom } from '../../shared/net.js';
 
 const root = document.getElementById('app');
 const modalRoot = document.getElementById('modal');
@@ -86,7 +86,7 @@ async function startHost(resume) {
   let net;
   for (let tries = 0; ; tries++) {
     try {
-      net = await hostRoom(code, LOCAL, { onOpen: hostOpen, onData: hostData, onClose: hostClose });
+      net = await hostRoom(code, LOCAL, { onOpen: hostOpen, onData: hostData, onClose: hostClose }, 'orbit-estates-v1-');
       break;
     } catch (e) {
       if (resume && tries < 6) { await new Promise((r) => setTimeout(r, 4000)); continue; } // the old room ID can take a moment to free up
@@ -231,7 +231,7 @@ async function startClient(code, quiet = false) {
     app.busy = 'join'; app.error = null; render();
   }
   try {
-    app.net = await joinRoom(code, LOCAL, { onData: clientData, onClose: clientLost });
+    app.net = await joinRoom(code, LOCAL, { onData: clientData, onClose: clientLost }, 'orbit-estates-v1-');
   } catch (e) {
     if (quiet) throw e;
     app.busy = null; app.error = e.message; render(); return;

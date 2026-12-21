@@ -1,3 +1,15 @@
+# Orbit Arcade
+
+Multiplayer browser games for 2–4 friends. One person hosts from their browser, everyone else joins with a room code. It's a static site with no server and no accounts. Players connect directly to each other over WebRTC (via [PeerJS](https://peerjs.com)).
+
+- **Homepage:** `index.html` lists the games.
+- **Orbit Estates:** `orbit-estates/`, a space-station property trading game.
+- **Shared code:** `shared/` holds the networking (`net.js`), artwork (`art.js`), rendered planets (`img/`) and PeerJS (`vendor/`).
+
+Old Orbit Estates invite links that point at the site root are forwarded to the game automatically.
+
+---
+
 # Orbit Estates
 
 A space-station property trading game for 2–4 friends, played in the browser. Buy up the station, build domes and towers, trade, and bankrupt your crew.
@@ -47,7 +59,7 @@ Serve the folder with any static server and open it with `?local=1`, for example
 
 ```sh
 python3 -m http.server 8000
-# open http://localhost:8000/?local=1 in several tabs
+# open http://localhost:8000/orbit-estates/?local=1 in several tabs
 ```
 
 In local mode, tabs in the same browser talk to each other directly, without the internet.
@@ -62,12 +74,13 @@ This plays hundreds of random bot games and checks rent, building, auctions, tra
 
 ## Files
 
-- `js/board.js` — spaces, prices, rents and cards
-- `js/engine.js` — the rules (pure functions; the host runs every move through them)
-- `js/net.js` — PeerJS and local-tab connections
-- `js/ui.js` — screens
-- `js/art.js` — logo, player badges and space icons (inline SVG)
-- `img/` — rendered planets, stars and the nebula background
-- `tools/render_space.py` — the script that renders them (`python3 tools/render_space.py img`, needs numpy and Pillow)
-- `js/main.js` — hosting, joining, reconnecting and wiring the clicks
-- `js/vendor/peerjs.min.js` — PeerJS 1.5.5 (MIT licence, see `PEERJS-LICENSE`)
+- `orbit-estates/js/board.js` — spaces, prices, rents and cards
+- `orbit-estates/js/engine.js` — the rules (pure functions; the host runs every move through them)
+- `orbit-estates/js/ui.js` — screens
+- `orbit-estates/js/main.js` — hosting, joining, reconnecting and wiring the clicks
+- `shared/net.js` — PeerJS and local-tab connections, used by every game
+- `shared/art.js` — logo, player badges and space icons (inline SVG)
+- `shared/img/` — rendered planets, stars and the nebula background
+- `shared/vendor/peerjs.min.js` — PeerJS 1.5.5 (MIT licence, see `PEERJS-LICENSE`)
+- `tools/render_space.py` — renders the planets (`python3 tools/render_space.py shared/img`, needs numpy and Pillow)
+- `test/orbit-sim.mjs` — rules tests (`npm test`)

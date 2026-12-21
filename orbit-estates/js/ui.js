@@ -3,7 +3,7 @@
 
 import { TILES, COLORS, SETS, SET_NAMES, OWNABLE, DOCKS, UTILITIES, JAIL_FINE } from './board.js';
 import * as E from './engine.js';
-import * as A from './art.js';
+import * as A from '../../shared/art.js';
 import { PLAYER_COLORS, BADGE_KEYS } from './board.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
