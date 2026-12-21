@@ -153,3 +153,62 @@ console.log('ALL NOVA TESTS PASSED');
   void pl; void cap;
 }
 console.log('ALL NOVA TESTS PASSED (2)');
+
+// ---- building queue (Construction Logistics) ----
+{
+  const s = E.newLobby(); E.addPlayer(s, 'a', 'A'); E.addPlayer(s, 'b', 'B'); E.setRules(s, { minutes: 0, speed: 1 });
+  E.startGame(s, 0, seeded(11));
+  const pl = E.player(s, 'a'); const cap = E.owned(s, 'a')[0]; pl.res = { min: 1e6, cr: 1e6 };
+  E.apply(s, { type: 'build', planet: cap.id, key: 'mine' }, 'a', 1000);
+  assert.throws(() => E.apply(s, { type: 'build', planet: cap.id, key: 'mine' }, 'a', 1000), /Construction Logistics/);
+  pl.techs.logistics = 2;
+  E.apply(s, { type: 'build', planet: cap.id, key: 'mine' }, 'a', 1000);
+  E.apply(s, { type: 'build', planet: cap.id, key: 'hub' }, 'a', 1000);
+  assert.throws(() => E.apply(s, { type: 'build', planet: cap.id, key: 'fusion' }, 'a', 1000), /full/);
+  assert.equal(cap.bq.length, 2);
+  assert.deepEqual(cap.bq[0].cost, E.buildingCost('mine', 2), 'second mine upgrade priced at the next level');
+  const before = pl.res.min;
+  E.apply(s, { type: 'cancelBuild', planet: cap.id }, 'a', 1000);
+  assert.equal(cap.bq.length, 1); assert.ok(pl.res.min > before, 'refund');
+  E.tick(s, 10_000_000);
+  assert.equal(cap.b.mine, 3); assert.equal(cap.build, null); assert.equal(cap.bq.length, 0);
+  console.log('building queue: ok');
+}
+// ---- scouts get shot down by defences ----
+{
+  const s = E.newLobby(); E.addPlayer(s, 'a', 'A'); E.addPlayer(s, 'b', 'B'); E.setRules(s, { minutes: 0 });
+  E.startGame(s, 0, seeded(12));
+  const ca = E.owned(s, 'a')[0]; const cb = E.owned(s, 'b')[0];
+  cb.defs = { missile: 9 };            // 9 armed units -> 3 scouts shot down
+  ca.ships = { scout: 3 };
+  E.apply(s, { type: 'send', from: ca.id, to: cb.id, mission: 'spy', ships: { scout: 3 } }, 'a', 1000);
+  E.tick(s, 1_000_000);
+  assert.ok(s.reports.some((r) => r.kind === 'spyfail' && r.lost === 3), 'all 3 scouts lost');
+  assert.ok(!s.fleets.length, 'nothing comes back');
+  ca.ships = { scout: 5 };
+  E.apply(s, { type: 'send', from: ca.id, to: cb.id, mission: 'spy', ships: { scout: 5 } }, 'a', 1_000_000);
+  E.tick(s, 3_000_000);
+  const rep = s.reports.find((r) => r.kind === 'spy');
+  assert.ok(rep && rep.lost === 3 && rep.defs.missile === 9, 'report after losing 3');
+  assert.equal(ca.ships.scout, 2, 'two scouts come home');
+  E.player(s, 'a').techs.espionage = 2;   // 30% of shots miss -> 2 lost
+  ca.ships = { scout: 3 };
+  E.apply(s, { type: 'send', from: ca.id, to: cb.id, mission: 'spy', ships: { scout: 3 } }, 'a', 3_000_000);
+  E.tick(s, 5_000_000);
+  assert.equal(s.reports.find((r) => r.kind === 'spy').lost, 2);
+  console.log('scout interception: ok');
+}
+// ---- fortification and new tech effects ----
+{
+  const rng = seeded(13); let plain = 0; let fort = 0;
+  for (let i = 0; i < 200; i++) {
+    if (E.battle({ fighter: 45 }, {}, { missile: 40 }, {}, rng).winner === 'defender') plain++;
+    if (E.battle({ fighter: 45 }, {}, { missile: 40 }, { fortification: 4 }, rng).winner === 'defender') fort++;
+  }
+  assert.ok(fort > plain, `fortification helps defences (${fort} vs ${plain})`);
+  const pl = { techs: { cargo: 2 } };
+  assert.equal(E.cargoOf(pl, { hauler: 1 }), 7000);
+  assert.ok(E.buildMs({ min: 1000, cr: 0 }, 1, { techs: { nanite: 3 } }) < E.buildMs({ min: 1000, cr: 0 }, 1));
+  console.log('tech effects: ok', { plain, fort });
+}
+console.log('ALL NOVA TESTS PASSED (3)');

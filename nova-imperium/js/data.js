@@ -50,6 +50,13 @@ export const TECHS = {
   drives: { name: 'Drives', desc: '+10% fleet speed per level.', min: 400, cr: 600, f: 2, lab: 1 },
   mining: { name: 'Mining', desc: '+10% minerals and credits per level.', min: 500, cr: 500, f: 2, lab: 1 },
   astro: { name: 'Astrophysics', desc: '+1 planet you can hold per level.', min: 4000, cr: 2000, f: 1.75, lab: 3 },
+  logistics: { name: 'Construction Logistics', desc: 'Queue one more building upgrade per planet, per level.', min: 800, cr: 800, f: 2, lab: 1, max: 4 },
+  nanite: { name: 'Nanite Construction', desc: 'Buildings finish 10% faster per level (up to 50%).', min: 2000, cr: 1500, f: 2, lab: 3, max: 5 },
+  automation: { name: 'Shipyard Automation', desc: 'Ships and defences build 10% faster per level (up to 50%).', min: 1200, cr: 800, f: 2, lab: 2, max: 5 },
+  energy: { name: 'Energy Technology', desc: 'Fusion Plants make 10% more energy per level.', min: 300, cr: 600, f: 2, lab: 1 },
+  cargo: { name: 'Cargo Bays', desc: 'Ships carry 20% more loot home per level.', min: 600, cr: 400, f: 2, lab: 2 },
+  fortification: { name: 'Fortification', desc: 'Defences get +15% hull and shields per level.', min: 1000, cr: 500, f: 2, lab: 2 },
+  espionage: { name: 'Espionage', desc: "For each level you're ahead of a planet's owner, 15% of their defences' shots at your scouts miss.", min: 200, cr: 1000, f: 2, lab: 1 },
 };
 export const TECH_KEYS = Object.keys(TECHS);
 
@@ -79,4 +86,5 @@ export const MISSIONS = {
 };
 
 export const PLAYER_COLORS = ['#6fd3ff', '#f29a4a', '#c39bff', '#f4f6fa', '#7cc7e8', '#e879b9', '#f2cc4a', '#4caf7a'];
+export const AI_NAMES = ['Vex Dominion', 'Korr Hegemony', 'Sable Union', 'Ixari Swarm'];
 export const BADGE_KEYS = ['comet', 'rocket', 'ufo', 'helmet', 'satellite', 'moon', 'alien', 'planet'];

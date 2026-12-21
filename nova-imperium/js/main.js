@@ -1,10 +1,14 @@
 import * as E from './engine.js';
 import * as UI from './ui.js';
 import { SHIP_KEYS, UNITS } from './data.js';
+import { aiStep, thinkEvery } from './ai.js';
 import { hostRoom, joinRoom } from '../../shared/net.js';
 
 const PREFIX = 'nova-imperium-v1-';
 const SAVE = 'ni-host-save';
+const SOLO_SAVE = 'ni-solo-save';
+// solo games never touch the network
+const OFFLINE = { send() {}, drop() {}, close() {} };
 const root = document.getElementById('app');
 const modalRoot = document.getElementById('modal');
 const params = new URLSearchParams(location.search);
@@ -16,7 +20,8 @@ const token = sessionStorage.getItem('oe-token') || (() => {
 })();
 
 const app = {
-  mode: 'home', role: null, code: null, me: null, view: null, net: null, busy: null, error: null,
+  mode: 'home', role: null, solo: false, aiNext: {},
+  soloSetup: { ais: 3, level: 'normal', speed: 4, minutes: 60 }, code: null, me: null, view: null, net: null, busy: null, error: null,
   ui: { tab: 'galaxy', sel: null, planet: null, draft: { from: null, to: null, mission: 'attack', ships: {} }, qty: {}, now: Date.now(), seenReports: 0 },
   clockOffset: 0, lastRev: -1, pendingRender: false, tut: false,
   // host only
@@ -56,14 +61,15 @@ function render(force = false) {
   const scrollY = window.scrollY;
   if (app.mode === 'home') {
     const saved = JSON.parse(localStorage.getItem(SAVE) || 'null');
-    root.innerHTML = UI.home({ name: savedName(), code: params.get('room') || '', saved: saved?.code, busy: app.busy, error: app.error, local: LOCAL });
+    const solo = JSON.parse(localStorage.getItem(SOLO_SAVE) || 'null');
+    root.innerHTML = UI.home({ name: savedName(), code: params.get('room') || '', saved: saved?.code, soloSaved: solo?.state?.phase === 'playing', solo: app.soloSetup, busy: app.busy, error: app.error, local: LOCAL });
   } else if (!app.view) {
     root.innerHTML = `<main class="center-page"><div class="panel">${app.reconnecting ? 'Reconnecting to the host…' : 'Connecting…'}</div></main>`;
   } else if (app.view.phase === 'lobby') {
     root.innerHTML = UI.lobby(app.view, app.me, app.role === 'host', app.code, inviteUrl());
   } else {
     if (app.ui.tab === 'reports') app.ui.seenReports = Math.max(app.ui.seenReports, ...app.view.reports.map((r) => r.t), 0);
-    root.innerHTML = UI.game(app.view, app.me, app.role === 'host', app.code, app.ui)
+    root.innerHTML = UI.game(app.view, app.me, app.role === 'host', app.solo ? null : app.code, app.ui)
       + (app.reconnecting ? '<div class="toast info">Connection lost — reconnecting…</div>' : '');
     if (!localStorage.getItem('ni-tut-seen') && !app.tut) { app.tut = true; localStorage.setItem('ni-tut-seen', '1'); }
   }
@@ -115,6 +121,31 @@ function setView(v) {
     app.ui.sel = mine[0]?.id ?? null; app.ui.planet = mine[0]?.id ?? null;
   }
   if (v.rev !== app.lastRev || first) { app.lastRev = v.rev; render(); }
+}
+
+// ---------------- solo ----------------
+
+function startSolo(resume) {
+  const name = nameInput() || 'Commander';
+  localStorage.setItem('oe-name', name);
+  app.solo = true; app.role = 'host'; app.mode = 'room'; app.net = OFFLINE; app.code = 'SOLO'; app.error = null;
+  const saved = resume ? JSON.parse(localStorage.getItem(SOLO_SAVE) || 'null') : null;
+  if (saved) {
+    app.state = saved.state; app.me = saved.hostPid;
+    if (app.state.phase === 'playing' && !app.state.paused) E.shiftTimes(app.state, Date.now() - saved.savedAt);
+    if (app.state.phase === 'playing' && app.state.paused) E.resume(app.state, Date.now());
+    app.state.rev++;
+  } else {
+    const o = app.soloSetup;
+    app.state = E.newLobby(); app.me = 'you';
+    E.addPlayer(app.state, app.me, name);
+    for (let i = 0; i < o.ais; i++) E.addAI(app.state, o.level);
+    E.setRules(app.state, { speed: o.speed, minutes: o.minutes });
+    E.startGame(app.state, Date.now());
+  }
+  app.tokens = {};
+  history.replaceState(null, '', location.pathname + (LOCAL ? '?local=1' : ''));
+  publish(true);
 }
 
 // ---------------- host ----------------
@@ -196,8 +227,19 @@ setInterval(() => {
 // the galaxy clock
 setInterval(() => {
   if (app.role !== 'host' || !app.state || app.state.phase !== 'playing') return;
-  const changed = E.tick(app.state, Date.now());
-  publish(changed || Date.now() - app.lastBroadcast > 5000);
+  const now = Date.now();
+  let changed = E.tick(app.state, now);
+  if (!app.state.paused && app.state.phase === 'playing') {
+    for (const p of app.state.players) {
+      if (!p.ai || p.out) continue;
+      if ((app.aiNext[p.id] || 0) > now) continue;
+      app.aiNext[p.id] = now + thinkEvery(app.state, p) * (0.8 + Math.random() * 0.4);
+      const rev = app.state.rev;
+      try { aiStep(app.state, p.id, now); } catch (e) { console.error('AI', e); }
+      if (app.state.rev !== rev) changed = true;
+    }
+  }
+  publish(changed || now - app.lastBroadcast > 5000);
 }, 500);
 
 function hostAct(pid, a, onError) {
@@ -211,6 +253,9 @@ function hostAct(pid, a, onError) {
       case 'start':
         if (!isHost) throw new E.RuleError('Only the host can start.');
         E.startGame(s, now); break;
+      case 'addAI':
+        if (!isHost || s.phase !== 'lobby') throw new E.RuleError('Only the host can add AI empires in the lobby.');
+        E.addAI(s, a.level); break;
       case 'kick': {
         if (!isHost || s.phase !== 'lobby') throw new E.RuleError('Only the host can remove players in the lobby.');
         const target = String(a.id);
@@ -227,8 +272,10 @@ function hostAct(pid, a, onError) {
       case 'newGame': {
         if (!isHost || s.phase !== 'over') throw new E.RuleError('Only the host can reset after the game.');
         const fresh = E.newLobby(); fresh.rules = s.rules; fresh.hostId = s.hostId;
-        fresh.players = s.players.map((p) => ({ ...p, out: false, research: null, techs: {}, spent: 0 }));
-        fresh.rev = s.rev + 1; app.state = fresh; break;
+        fresh.players = s.players.map((p) => ({ ...p, out: false, research: null, techs: {}, spent: 0, mem: undefined }));
+        fresh.rev = s.rev + 1; app.state = fresh; app.aiNext = {};
+        if (app.solo) E.startGame(fresh, now);
+        break;
       }
       default: E.apply(s, a, pid, now);
     }
@@ -243,9 +290,10 @@ function publish(broadcast) {
   const s = app.state; if (!s) return;
   if (Date.now() - app.lastSave > 2000 || s.phase !== 'playing') {
     app.lastSave = Date.now();
-    localStorage.setItem(SAVE, JSON.stringify({ code: app.code, state: s, tokens: app.tokens, hostPid: app.me, savedAt: Date.now() }));
+    if (app.solo) localStorage.setItem(SOLO_SAVE, JSON.stringify({ state: s, hostPid: app.me, savedAt: Date.now() }));
+    else localStorage.setItem(SAVE, JSON.stringify({ code: app.code, state: s, tokens: app.tokens, hostPid: app.me, savedAt: Date.now() }));
   }
-  if (broadcast) {
+  if (broadcast && !app.solo) {
     app.lastBroadcast = Date.now();
     for (const [c, pid] of app.conns) app.net.send(c, { t: 'state', view: E.view(s, pid), now: Date.now() });
   }
@@ -311,6 +359,10 @@ function act(a) {
 }
 
 function leave() {
+  if (app.solo) {
+    if (app.state.phase === 'playing') { E.pause(app.state, Date.now()); app.lastSave = 0; publish(false); } else localStorage.removeItem(SOLO_SAVE);
+    location.href = location.pathname + (LOCAL ? '?local=1' : ''); return;
+  }
   if (app.role === 'host' && app.view?.phase === 'playing' && !confirm('You are the host. Leaving stops the galaxy for everyone (you can resume later from this browser). Leave?')) return;
   if (app.role === 'host' && app.view?.phase === 'playing') { E.pause(app.state, Date.now()); publish(true); }
   if (app.role === 'host' && app.view?.phase !== 'playing') localStorage.removeItem(SAVE);
@@ -336,6 +388,9 @@ document.addEventListener('click', (ev) => {
   switch (a) {
     case 'host': startHost(false); break;
     case 'resume': startHost(true); break;
+    case 'solo': startSolo(false); break;
+    case 'soloResume': startSolo(true); break;
+    case 'addAI': act({ type: 'addAI', level: el.dataset.level }); break;
     case 'join': startClient((document.getElementById('code')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '')); break;
     case 'copyLink': navigator.clipboard?.writeText(el.dataset.url).then(() => toast('Invite link copied.', true), () => toast(el.dataset.url, true)); break;
     case 'leave': leave(); break;
@@ -354,10 +409,12 @@ document.addEventListener('click', (ev) => {
     case 'quickSpy': {
       const from = app.view.planets.filter((p) => p.owner === app.me && p.ships?.scout)
         .sort((x, y) => E.distance(x, E.planet(app.view, id)) - E.distance(y, E.planet(app.view, id)))[0];
-      if (from) act({ type: 'send', from: from.id, to: id, mission: 'spy', ships: { scout: 1 } });
+      if (!from) { toast('You have no scouts — build some in the shipyard.'); break; }
+      act({ type: 'send', from: from.id, to: id, mission: 'spy', ships: { scout: Math.min(Number(el.dataset.n) || 1, from.ships.scout) } });
       break;
     }
     case 'build': act({ type: 'build', planet: id, key: el.dataset.key }); break;
+    case 'cancelBuild': act({ type: 'cancelBuild', planet: id }); break;
     case 'research': act({ type: 'research', tech: el.dataset.tech }); break;
     case 'buildUnits': {
       const n = Number(document.querySelector(`[data-qty="${el.dataset.unit}"]`)?.value || app.ui.qty[el.dataset.unit] || 1);
@@ -381,6 +438,7 @@ document.addEventListener('click', (ev) => {
 
 function onField(el, commit) {
   const d = app.ui.draft;
+  if (el.dataset.solo) { const v = el.value; app.soloSetup[el.dataset.solo] = el.dataset.solo === 'level' ? v : Number(v); return; }
   if (el.dataset.rule && commit) act({ type: 'setRule', key: el.dataset.rule, value: Number(el.value) });
   else if (el.dataset.draft) {
     const k = el.dataset.draft;
@@ -402,10 +460,21 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && app.tut) { app.tut = false; render(true); }
 });
 window.addEventListener('beforeunload', (ev) => {
+  if (app.solo && app.state?.phase === 'playing') {
+    localStorage.setItem(SOLO_SAVE, JSON.stringify({ state: app.state, hostPid: app.me, savedAt: Date.now() }));
+    return;
+  }
   if (app.role === 'host' && app.view?.phase === 'playing') {
     localStorage.setItem(SAVE, JSON.stringify({ code: app.code, state: app.state, tokens: app.tokens, hostPid: app.me, savedAt: Date.now() }));
     ev.preventDefault(); ev.returnValue = '';
   }
+});
+
+// solo galaxies wait for you while the tab is hidden
+document.addEventListener('visibilitychange', () => {
+  if (!app.solo || !app.state || app.state.phase !== 'playing') return;
+  if (document.hidden && !app.state.paused) { app.autoPaused = true; E.pause(app.state, Date.now()); app.lastSave = 0; publish(true); }
+  else if (!document.hidden && app.autoPaused && app.state.paused) { app.autoPaused = false; E.resume(app.state, Date.now()); publish(true); }
 });
 
 // ---------------- boot ----------------

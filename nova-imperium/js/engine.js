@@ -4,7 +4,7 @@
 
 import {
   PLANET_TYPES, CAPITALS, NEUTRALS, BUILDINGS, BUILDING_KEYS, TECHS, TECH_KEYS,
-  UNITS, SHIP_KEYS, DEF_KEYS, MISSIONS, PLAYER_COLORS, BADGE_KEYS,
+  UNITS, SHIP_KEYS, DEF_KEYS, MISSIONS, PLAYER_COLORS, BADGE_KEYS, AI_NAMES,
 } from './data.js';
 
 export class RuleError extends Error {}
@@ -35,6 +35,17 @@ export function addPlayer(s, id, name) {
   });
   if (!s.hostId) s.hostId = id;
   s.rev++;
+  return s.players[s.players.length - 1];
+}
+
+export const AI_LEVELS = { easy: { bonus: 0.8, think: 9000 }, normal: { bonus: 1, think: 5000 }, hard: { bonus: 1.3, think: 2500 } };
+export function addAI(s, level = 'normal') {
+  if (!AI_LEVELS[level]) level = 'normal';
+  const taken = new Set(s.players.map((p) => p.name));
+  const name = AI_NAMES.find((n) => !taken.has(n)) || `AI ${s.players.length + 1}`;
+  const p = addPlayer(s, `ai-${Math.random().toString(36).slice(2, 8)}`, name);
+  p.ai = level; p.bonus = AI_LEVELS[level].bonus; p.name = name;
+  return p;
 }
 
 export function removePlayer(s, id) {
@@ -87,7 +98,7 @@ export function startGame(s, now = Date.now(), rng = Math.random) {
 function newPlanet(s, name, x, y, type, img, owner, capital) {
   return {
     id: s.nextId++, name, x, y, type, img, owner, capital,
-    b: Object.fromEntries(BUILDING_KEYS.map((k) => [k, 0])), build: null, queue: [],
+    b: Object.fromEntries(BUILDING_KEYS.map((k) => [k, 0])), build: null, bq: [], queue: [],
     ships: {}, defs: {},
   };
 }
@@ -122,9 +133,14 @@ export function techCost(key, level) {
   return { min: Math.round(d.min * d.f ** level), cr: Math.round(d.cr * d.f ** level) };
 }
 export const unitCost = (k) => ({ min: UNITS[k].min, cr: UNITS[k].cr });
-export const buildMs = (c, speed) => Math.max(3, (c.min + c.cr) / 25) * 1000 / speed;
+export const buildMs = (c, speed, pl) => Math.max(3, (c.min + c.cr) / 25) * 1000 / speed * Math.max(0.5, 1 - 0.1 * ((pl && pl.techs && pl.techs.nanite) || 0));
 export const techMs = (c, lab, speed) => Math.max(5, (c.min + c.cr) / (20 * (1 + lab))) * 1000 / speed;
-export const unitMs = (k, yard, speed) => Math.max(1, (UNITS[k].min + UNITS[k].cr) / (15 * (1 + yard))) * 1000 / speed;
+export const unitMs = (k, yard, speed, pl) => Math.max(1, (UNITS[k].min + UNITS[k].cr) / (15 * (1 + yard))) * 1000 / speed * Math.max(0.5, 1 - 0.1 * ((pl && pl.techs && pl.techs.automation) || 0));
+export const queueCap = (pl) => 1 + ((pl.techs && pl.techs.logistics) || 0);
+export const cargoOf = (pl, ships) => Object.entries(ships).reduce((a, [k, n]) => a + (UNITS[k].cargo || 0) * n, 0) * (1 + 0.2 * ((pl.techs && pl.techs.cargo) || 0));
+export function nextLevel(pt, key) {
+  return pt.b[key] + (pt.build && pt.build.key === key ? 1 : 0) + (pt.bq || []).filter((q) => q.key === key).length;
+}
 export const maxLab = (s, pid) => Math.max(0, ...owned(s, pid).map((p) => p.b.lab));
 export const maxPlanets = (pl) => 2 + tech(pl, 'astro');
 const canAfford = (pl, c) => pl.res.min >= c.min - 1e-6 && pl.res.cr >= c.cr - 1e-6;
@@ -142,9 +158,9 @@ export function production(pt, pl) {
   const T = PLANET_TYPES[pt.type]; const b = pt.b;
   const g = (base, L) => base * L * 1.1 ** L;
   const use = g(10, b.mine) + g(10, b.hub);
-  const make = g(20, b.fusion) * T.en;
+  const make = g(20, b.fusion) * T.en * (1 + 0.1 * tech(pl, 'energy'));
   const factor = use > 0 ? Math.min(1, make / use) : 1;
-  const bonus = 1 + 0.1 * tech(pl, 'mining');
+  const bonus = (1 + 0.1 * tech(pl, 'mining')) * (pl.bonus || 1);
   return {
     min: (20 + g(30, b.mine) * factor * T.min) * bonus,
     cr: (10 + g(20, b.hub) * factor * T.cr) * bonus,
@@ -220,6 +236,8 @@ function handle(s, ev, rng) {
     const pt = ev.ref; const key = pt.build.key;
     pt.b[key] += 1; pt.build = null;
     report(s, { kind: 'notice', t, to: [pt.owner], text: `${BUILDINGS[key].name} level ${pt.b[key]} finished on ${pt.name}.` });
+    const nx = (pt.bq || []).shift();
+    if (nx) pt.build = { key: nx.key, cost: nx.cost, startedAt: t, endsAt: t + buildMs(nx.cost, s.rules.speed, player(s, pt.owner)) };
   } else if (ev.kind === 'unit') {
     const pt = ev.ref; const q = pt.queue[0];
     const bucket = UNITS[q.unit].kind === 'ship' ? pt.ships : pt.defs;
@@ -286,15 +304,29 @@ function arrive(s, f, t, rng) {
   }
   if (m === 'spy') {
     const owner = pt.owner && player(s, pt.owner);
+    const sent = f.ships.scout || 0;
+    let down = 0;
+    if (owner && owner.id !== f.owner) {
+      const armed = sum(pt.defs) + Object.entries(pt.ships).reduce((a, [k, n]) => a + (UNITS[k].atk > 0 ? n : 0), 0);
+      const miss = Math.min(0.9, 0.15 * Math.max(0, tech(att, 'espionage') - tech(owner, 'espionage')));
+      down = Math.min(sent, Math.round(Math.floor(armed / 3) * (1 - miss)));
+      if (down) { f.ships.scout -= down; clean(f.ships); }
+    }
+    if (sent && !f.ships.scout) {
+      report(s, { kind: 'spyfail', t, to: [f.owner], planet: pt.id, name: pt.name, sent, lost: down });
+      report(s, { kind: 'notice', t, to: [owner.id], text: `Your defences at ${pt.name} shot down all ${down} scouts sent by ${att.name}.` });
+      if (sum(f.ships)) sendBack(f, t); else s.fleets = s.fleets.filter((x) => x !== f);
+      return;
+    }
     const share = owner ? 1 / Math.max(1, owned(s, owner.id).length) : 0;
     report(s, {
       kind: 'spy', t, to: [f.owner], planet: pt.id, name: pt.name, ownerName: owner ? owner.name : null,
       res: owner ? { min: Math.floor(owner.res.min * share), cr: Math.floor(owner.res.cr * share) } : { min: 0, cr: 0 },
       b: { ...pt.b }, ships: { ...pt.ships }, defs: { ...pt.defs },
-      techs: owner ? { weapons: tech(owner, 'weapons'), shields: tech(owner, 'shields'), armour: tech(owner, 'armour') } : {},
-      need: invadeNeed(pt),
+      techs: owner ? { weapons: tech(owner, 'weapons'), shields: tech(owner, 'shields'), armour: tech(owner, 'armour'), fortification: tech(owner, 'fortification') } : {},
+      need: invadeNeed(pt), sent, lost: down,
     });
-    if (owner && owner.id !== f.owner) report(s, { kind: 'notice', t, to: [owner.id], text: `${att.name}'s scouts were spotted over ${pt.name}.` });
+    if (owner && owner.id !== f.owner) report(s, { kind: 'notice', t, to: [owner.id], text: down ? `Your defences at ${pt.name} shot down ${down} of ${sent} scouts from ${att.name}, but some got through.` : `${att.name}'s scouts were spotted over ${pt.name}.` });
     sendBack(f, t); return;
   }
   // attack or invade
@@ -317,7 +349,7 @@ function arrive(s, f, t, rng) {
   f.ships = clean({ ...res.att });
   let loot = { min: 0, cr: 0 }; let captured = false;
   if (res.winner === 'attacker') {
-    const cap = Object.entries(f.ships).reduce((a, [k, n]) => a + UNITS[k].cargo * n, 0);
+    const cap = cargoOf(att, f.ships);
     const share = 1 / Math.max(1, owned(s, def.id).length);
     const avail = { min: Math.max(0, def.res.min) * share * 0.5, cr: Math.max(0, def.res.cr) * share * 0.5 };
     const total = avail.min + avail.cr;
@@ -327,7 +359,7 @@ function arrive(s, f, t, rng) {
     if (m === 'invade' && (f.ships.carrier || 0) >= invadeNeed(pt)) {
       captured = true;
       f.ships.carrier -= invadeNeed(pt); clean(f.ships);
-      pt.owner = att.id; pt.build = null; pt.queue = []; pt.defs = {};
+      pt.owner = att.id; pt.build = null; pt.bq = []; pt.queue = []; pt.defs = {};
       pt.ships = { ...f.ships };
       att.res.min += loot.min; att.res.cr += loot.cr;
       s.fleets = s.fleets.filter((x) => x !== f);
@@ -374,9 +406,10 @@ export function battle(attShips, attTechs, defUnits, defTechs, rng = Math.random
   const make = (units, tc) => {
     const out = [];
     const w = 1 + 0.1 * (tc.weapons || 0); const sh = 1 + 0.1 * (tc.shields || 0); const ar = 1 + 0.1 * (tc.armour || 0);
+    const fort = 1 + 0.15 * (tc.fortification || 0);
     for (const [k, n] of Object.entries(units)) {
-      const u = UNITS[k];
-      for (let i = 0; i < n; i++) out.push({ k, atk: u.atk * w, shMax: u.sh * sh, sh: 0, hull: u.hull * ar, hullMax: u.hull * ar });
+      const u = UNITS[k]; const fx = u.kind === 'defence' ? fort : 1;
+      for (let i = 0; i < n; i++) out.push({ k, atk: u.atk * w, shMax: u.sh * sh * fx, sh: 0, hull: u.hull * ar * fx, hullMax: u.hull * ar * fx });
     }
     return out;
   };
@@ -421,16 +454,28 @@ export function apply(s, a, pid, now = Date.now(), rng = Math.random) {
       const pt = planet(s, a.planet);
       if (!pt || pt.owner !== pid) fail("That isn't your planet.");
       if (!BUILDINGS[a.key]) fail('Unknown building.');
-      if (pt.build) fail(`${pt.name} is already building something.`);
-      const c = buildingCost(a.key, pt.b[a.key]);
+      pt.bq = pt.bq || [];
+      if (pt.build && 1 + pt.bq.length >= queueCap(pl)) fail(queueCap(pl) === 1 ? `${pt.name} is already building. Research Construction Logistics to queue upgrades.` : `${pt.name}'s building queue is full.`);
+      const c = buildingCost(a.key, nextLevel(pt, a.key));
       if (!canAfford(pl, c)) fail('Not enough resources.');
       pay(pl, c);
-      pt.build = { key: a.key, startedAt: now, endsAt: now + buildMs(c, S) };
+      if (!pt.build) pt.build = { key: a.key, cost: c, startedAt: now, endsAt: now + buildMs(c, S, pl) };
+      else pt.bq.push({ key: a.key, cost: c });
+      break;
+    }
+    case 'cancelBuild': {
+      const pt = planet(s, a.planet);
+      if (!pt || pt.owner !== pid) fail("That isn't your planet.");
+      let c;
+      if (pt.bq && pt.bq.length) c = pt.bq.pop().cost;
+      else if (pt.build) { c = pt.build.cost || buildingCost(pt.build.key, pt.b[pt.build.key]); pt.build = null; } else fail('Nothing to cancel.');
+      pl.res.min += c.min; pl.res.cr += c.cr; pl.spent -= c.min + c.cr;
       break;
     }
     case 'research': {
       if (!TECHS[a.tech]) fail('Unknown research.');
       if (pl.research) fail('You are already researching something.');
+      if (TECHS[a.tech].max && tech(pl, a.tech) >= TECHS[a.tech].max) fail('That research is maxed out.');
       const lab = maxLab(s, pid);
       if (lab < TECHS[a.tech].lab) fail(`Needs a Research Lab at level ${TECHS[a.tech].lab}.`);
       const c = techCost(a.tech, tech(pl, a.tech));
@@ -450,7 +495,7 @@ export function apply(s, a, pid, now = Date.now(), rng = Math.random) {
       if (!canAfford(pl, c)) fail('Not enough resources.');
       if (pt.queue.length >= 8) fail('The shipyard queue is full.');
       pay(pl, c);
-      const ms = unitMs(a.unit, pt.b.shipyard, S);
+      const ms = unitMs(a.unit, pt.b.shipyard, S, pl);
       pt.queue.push({ unit: a.unit, count: n, left: n, unitMs: ms, nextAt: pt.queue.length ? 0 : now + ms, queuedAt: now });
       break;
     }
@@ -520,10 +565,11 @@ export function view(s, pid) {
   for (const p of v.players) {
     p.score = score(s, player(s, p.id));
     p.planets = s.planets.filter((x) => x.owner === p.id).length;
+    delete p.mem;
     if (p.id !== pid) { p.res = null; p.techs = null; p.research = null; p.spent = null; }
   }
   for (const pt of v.planets) {
-    if (pt.owner !== pid) { pt.b = null; pt.build = null; pt.queue = null; pt.ships = null; pt.defs = null; }
+    if (pt.owner !== pid) { pt.b = null; pt.build = null; pt.bq = null; pt.queue = null; pt.ships = null; pt.defs = null; }
   }
   v.fleets = v.fleets.filter((f) => f.owner === pid || (!f.returning && planet(s, f.to)?.owner === pid && f.mission !== 'deploy'))
     .map((f) => (f.owner === pid ? f : { id: f.id, owner: f.owner, from: f.from, to: f.to, mission: f.mission === 'spy' ? 'spy' : 'hostile', departAt: f.departAt, arriveAt: f.arriveAt, returning: false, hostile: true }));
