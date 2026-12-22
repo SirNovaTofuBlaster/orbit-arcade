@@ -450,7 +450,8 @@ function doRoll(state, p, rng) {
   const d1 = 1 + Math.floor(rng() * 6); const d2 = 1 + Math.floor(rng() * 6);
   const doubles = d1 === d2; const total = d1 + d2;
   const t = state.turn;
-  state.lastRoll = { dice: [d1, d2], by: p.id };
+  // n counts rolls; path lists where the piece went, so a board can animate it
+  state.lastRoll = { dice: [d1, d2], by: p.id, n: (state.rolls = (state.rolls || 0) + 1), path: [] };
   t.rolled = true; t.canRollAgain = false;
 
   if (p.inJail) {
@@ -488,13 +489,15 @@ function move(state, p, steps, diceTotal) {
   const from = p.pos;
   const to = (from + steps + 40) % 40;
   if (steps > 0 && to < from) passLaunch(state, p, to === 0);
-  p.pos = to;
+  p.pos = to; step(state, { to, how: 'walk' });
   land(state, p, diceTotal);
 }
 
+const step = (state, s) => { state.lastRoll?.path?.push(s); };
+
 function moveTo(state, p, to, diceTotal, passPays = true) {
   if (passPays && to <= p.pos) passLaunch(state, p, to === 0);
-  p.pos = to;
+  p.pos = to; step(state, { to, how: 'walk' });
   land(state, p, diceTotal);
 }
 
@@ -506,7 +509,7 @@ function passLaunch(state, p, exact) {
 }
 
 function sendToAirlock(state, p) {
-  p.pos = AIRLOCK; p.inJail = true; p.jailTurns = 0;
+  p.pos = AIRLOCK; p.inJail = true; p.jailTurns = 0; step(state, { to: AIRLOCK, how: 'jail' });
   state.turn.canRollAgain = false;
   log(state, `${name(p)} is locked in the Airlock.`);
 }
@@ -554,6 +557,7 @@ function drawCard(state, p, deck, diceTotal) {
   if (card.kind !== 'pass') order.push(idx);
   else (state.decks.held ||= []).push({ deck, idx });
   state.lastCard = { deck, text: card.text, by: p.id };
+  step(state, { how: 'card', deck, text: card.text });
   log(state, `${name(p)} drew ${deck === 'signal' ? 'a Signal' : 'a Cargo Drop'} card: “${card.text}”`);
   switch (card.kind) {
     case 'money':
@@ -561,7 +565,7 @@ function drawCard(state, p, deck, diceTotal) {
       else pay(state, p, -card.amount, 'jackpot');
       break;
     case 'move': moveTo(state, p, card.to, diceTotal); break;
-    case 'back': p.pos = (p.pos - card.n + 40) % 40; land(state, p, diceTotal); break;
+    case 'back': p.pos = (p.pos - card.n + 40) % 40; step(state, { to: p.pos, how: 'back' }); land(state, p, diceTotal); break;
     case 'jail': sendToAirlock(state, p); break;
     case 'pass': p.passes += 1; break;
     case 'repairs': {
@@ -586,7 +590,7 @@ function drawCard(state, p, deck, diceTotal) {
     case 'nearestDock': {
       const to = DOCKS.find((d) => d > p.pos) ?? DOCKS[0];
       if (to < p.pos) passLaunch(state, p, false);
-      p.pos = to;
+      p.pos = to; step(state, { to, how: 'walk' });
       land(state, p, diceTotal, 2);
       break;
     }

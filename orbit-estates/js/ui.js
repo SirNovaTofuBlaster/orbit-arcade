@@ -11,10 +11,10 @@ const money = (n) => `₵${Number(n).toLocaleString('en-GB')}`;
 
 // ---------------- home ----------------
 
-export function home({ name, code, saved, busy, error, local }) {
+export function home({ name, code, saved, busy, error, local, other }) {
   return `
   <main class="center-page">
-    <a class="allgames" href="../">← All games</a>
+    <div class="row" style="justify-content:space-between"><a class="allgames" href="../">← All games</a>${other ? `<a class="allgames" href="${esc(other.href)}">${esc(other.text)}</a>` : ''}</div>
     <div class="hero" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
       ${A.logoMark(130)}
       <div><h1 style="margin:0">${A.wordmark(58)}</h1>
@@ -181,7 +181,7 @@ export function propCard(state, i, highlightLevel = true) {
   return `<div class="prop-card"><div class="hd" style="background:${head}">${vis}${esc(t.name)}</div><div class="bd">${rows}<span>Mortgage ${money(t.price / 2)}</span></div></div>`;
 }
 
-function turnPanel(state, me, isHost) {
+export function turnPanel(state, me, isHost) {
   const cur = E.currentPlayer(state);
   const mine = cur.id === me;
   const p = E.player(state, me);
@@ -244,7 +244,7 @@ function setHint(state, me, set) {
   return '';
 }
 
-function auctionPanel(state, me, clockOffset) {
+export function auctionPanel(state, me, clockOffset) {
   const au = state.auction; if (!au) return '';
   const t = TILES[au.tile];
   const left = Math.max(0, Math.ceil((au.endsAt - (Date.now() + clockOffset)) / 1000));
@@ -278,7 +278,7 @@ function tradeSummary(state, side, ownerName) {
   return parts.join('') || `<span class="muted" style="font-size:14px">Nothing from ${esc(ownerName)}</span>`;
 }
 
-function tradePanels(state, me) {
+export function tradePanels(state, me) {
   return state.trades.filter((t) => t.status === 'open' && (t.to === me || t.from === me)).map((t) => {
     const from = E.player(state, t.from); const to = E.player(state, t.to);
     if (t.to === me) {
@@ -296,7 +296,7 @@ function tradePanels(state, me) {
   }).join('');
 }
 
-function selectedPanel(state, me, i) {
+export function selectedPanel(state, me, i) {
   if (i == null) return '';
   const t = TILES[i]; const pr = state.props[i];
   if (!t.price) {
@@ -322,7 +322,7 @@ function selectedPanel(state, me, i) {
     </div></div></section>`;
 }
 
-function playersPanel(state, me) {
+export function playersPanel(state, me) {
   const cur = E.currentPlayer(state);
   const rows = state.players.map((p) => {
     const owned = OWNABLE.filter((i) => state.props[i].owner === p.id);
@@ -345,7 +345,22 @@ function playersPanel(state, me) {
   return `<section class="panel" style="gap:4px"><span class="label" style="margin-bottom:4px">Crew</span>${rows}</section>`;
 }
 
-function myProps(state, me) {
+// buttons for managing one of your own spaces
+export function ownButtons(state, me, i) {
+  const t = TILES[i]; const pr = state.props[i];
+  const btn = (act, label, why) => `<button class="btn small" data-act="${act}" data-tile="${i}" ${why ? `disabled title="${esc(why)}"` : ''}>${label}</button>`;
+  const buttons = [];
+  if (t.type === 'property' && E.ownsSet(state, me, t.set)) {
+    buttons.push(btn('build', pr.level === 4 ? 'Tower' : '+ Dome', E.canBuild(state, me, i)));
+    if (pr.level) buttons.push(btn('sell', 'Sell', E.canSell(state, me, i)));
+  }
+  buttons.push(pr.mortgaged
+    ? btn('unmortgage', `Unmortgage ${money(E.unmortgageCost(i))}`, E.canUnmortgage(state, me, i))
+    : btn('mortgage', `Mortgage +${money(t.price / 2)}`, E.canMortgage(state, me, i)));
+  return buttons.join('');
+}
+
+export function myProps(state, me) {
   const p = E.player(state, me);
   if (!p || p.bankrupt) return '';
   const owned = OWNABLE.filter((i) => state.props[i].owner === me);
@@ -354,24 +369,15 @@ function myProps(state, me) {
     const t = TILES[i]; const pr = state.props[i];
     const sw = t.set ? COLORS[t.set] : '#9aa8bf';
     const lv = pr.level === 5 ? 'tower' : pr.level ? `${pr.level} dome${pr.level > 1 ? 's' : ''}` : '';
-    const btn = (act, label, why) => `<button class="btn small" data-act="${act}" data-tile="${i}" ${why ? `disabled title="${esc(why)}"` : ''}>${label}</button>`;
-    const buttons = [];
-    if (t.type === 'property' && E.ownsSet(state, me, t.set)) {
-      buttons.push(btn('build', pr.level === 4 ? 'Tower' : '+ Dome', E.canBuild(state, me, i)));
-      if (pr.level) buttons.push(btn('sell', 'Sell', E.canSell(state, me, i)));
-    }
-    buttons.push(pr.mortgaged
-      ? btn('unmortgage', `Unmortgage ${money(E.unmortgageCost(i))}`, E.canUnmortgage(state, me, i))
-      : btn('mortgage', `Mortgage +${money(t.price / 2)}`, E.canMortgage(state, me, i)));
     return `<div class="mine"><span class="sw" style="background:${sw}"></span>
       <span class="nm">${esc(t.name)}${lv ? ` <span class="muted">· ${lv}</span>` : ''}${pr.mortgaged ? ' <span class="muted">· mortgaged</span>' : ''}</span>
-      <span class="row" style="gap:6px;flex-wrap:nowrap">${buttons.join('')}</span></div>`;
+      <span class="row" style="gap:6px;flex-wrap:nowrap">${ownButtons(state, me, i)}</span></div>`;
   }).join('');
   return `<section class="panel" style="gap:4px"><span class="label" style="margin-bottom:4px">Your properties</span>${rows}
     <span class="muted" style="font-size:12px;margin-top:6px">Domes can only be built on your turn, evenly across a full set.</span></section>`;
 }
 
-function logPanel(state) {
+export function logPanel(state) {
   return `<section class="panel"><span class="label">Activity</span><div class="log">${state.log.slice(0, 25).map((l) => `<span>${esc(l.text)}</span>`).join('')}</div></section>`;
 }
 
@@ -403,7 +409,7 @@ export function game(state, me, isHost, code, ui) {
   ${state.phase === 'over' ? gameOver(state, me, isHost) : ''}`;
 }
 
-function gameOver(state, me, isHost) {
+export function gameOver(state, me, isHost) {
   const w = E.player(state, state.winner);
   const ranked = [...state.players].sort((a, b) => E.netWorth(state, b) - E.netWorth(state, a));
   return `<div class="overlay-win"><div class="modal" style="width:min(520px,100%);text-align:center">

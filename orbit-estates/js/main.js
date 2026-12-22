@@ -1,5 +1,6 @@
 import * as E from './engine.js';
 import * as UI from './ui.js';
+import { view } from './view.js';
 import { hostRoom, joinRoom } from '../../shared/net.js';
 
 const root = document.getElementById('app');
@@ -41,19 +42,21 @@ function render() {
   if (app.mode === 'home') {
     const saved = JSON.parse(localStorage.getItem('oe-host-save') || 'null');
     root.innerHTML = UI.home({
-      name: savedName(), code: params.get('room') || '', saved: saved?.code, busy: app.busy, error: app.error, local: LOCAL,
+      name: savedName(), code: params.get('room') || '', saved: saved?.code, busy: app.busy, error: app.error, local: LOCAL, other: view.other(new URLSearchParams(location.search)),
     });
   } else if (!app.state) {
     root.innerHTML = `<main class="center-page"><div class="okbox">${app.reconnecting ? 'Reconnecting to the host…' : 'Connecting…'}</div></main>`;
   } else if (app.state.phase === 'lobby') {
     root.innerHTML = UI.lobby(app.state, app.me, app.role === 'host', app.code, inviteUrl());
   } else {
-    root.innerHTML = UI.game(app.state, app.me, app.role === 'host', app.code, app.ui)
+    root.innerHTML = view.game(app)
       + (app.reconnecting ? '<div class="toast info">Connection lost — reconnecting…</div>' : '');
   }
   if (app.trade && app.state?.phase === 'playing') modalRoot.innerHTML = UI.tradeModal(app.state, app.me, app.trade);
   else modalRoot.innerHTML = '';
+  view.after(app);
 }
+view.refresh = render;
 
 let toastTimer;
 function toast(msg, info = false) {

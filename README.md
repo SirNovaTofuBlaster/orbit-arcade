@@ -6,6 +6,7 @@ Multiplayer browser games for 2–4 friends. One person hosts from their browser
 
 - **Homepage:** `index.html` lists the games.
 - **Orbit Estates:** `orbit-estates/`, a space-station property trading game.
+- **Orbit Estates 3D:** `orbit-estates-3d/`, the same game on a 3D board. Both versions can join the same room.
 - **Nova Imperium:** `nova-imperium/`, a real-time space empire game (OGame style): build, research, send fleets, raid and invade. Play solo against AI empires or with friends.
 - **Crownbreak:** `crownbreak/`, a real-time co-op castle siege. Play solo with AI allies or with friends.
 - **Shared code:** `shared/` holds the networking (`net.js`), artwork (`art.js`), rendered planets (`img/`) and PeerJS (`vendor/`).
@@ -87,6 +88,9 @@ This plays hundreds of random bot games and checks rent, building, auctions, tra
 - `shared/img/` — rendered planets, stars and the nebula background
 - `shared/vendor/peerjs.min.js` — PeerJS 1.5.5 (MIT licence, see `PEERJS-LICENSE`)
 - `tools/render_space.py` — renders the planets (`python3 tools/render_space.py shared/img`, needs numpy and Pillow)
+- `orbit-estates-3d/js/scene.js` — the 3D board: station, pieces, dice, camera and animations (no rules)
+- `orbit-estates-3d/js/main.js` — keeps the 3D board in step with the game and lays the panels over it. Rules, rooms and screens come from `orbit-estates/js/`, through `view.js`
+- `shared/vendor/three-kit.js` — the parts of three.js the board needs (rebuild with `tools/three-kit/build.sh`)
 - `test/orbit-sim.mjs` — rules tests (`npm test`)
 
 ---
