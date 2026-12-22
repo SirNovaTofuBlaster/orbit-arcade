@@ -281,12 +281,12 @@ function act(action) {
   else app.net?.send({ t: 'act', action });
 }
 
-function leave() {
+function leave(dest = location.pathname + (LOCAL ? '?local=1' : '')) {
   if (app.role === 'host' && app.state?.phase === 'playing' && !confirm('You are the host. Leaving ends the game for everyone (you can resume it later from the home screen). Leave?')) return;
   if (app.role === 'host' && app.state?.phase !== 'playing') localStorage.removeItem('oe-host-save');
   if (app.role === 'client' && app.state?.phase === 'lobby') act({ type: 'leaveLobby' });
   sessionStorage.removeItem('oe-room');
-  setTimeout(() => { app.net?.close(); location.href = location.pathname + (LOCAL ? '?local=1' : ''); }, 150);
+  setTimeout(() => { app.net?.close(); location.href = dest; }, 150);
 }
 
 document.addEventListener('click', (ev) => {
@@ -303,6 +303,7 @@ document.addEventListener('click', (ev) => {
       navigator.clipboard?.writeText(el.dataset.url).then(() => toast('Invite link copied.', true), () => toast(el.dataset.url, true));
       break;
     case 'leave': leave(); break;
+    case 'arcade': leave('../'); break;
     case 'start': act({ type: 'start' }); break;
     case 'kick': act({ type: 'kick', id: el.dataset.id }); break;
     case 'newGame': act({ type: 'newGame' }); break;

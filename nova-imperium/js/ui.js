@@ -53,6 +53,7 @@ const playerById = (v, id) => v.players.find((p) => p.id === id);
 export function home({ name, code, saved, soloSaved, solo, busy, error, local }) {
   const opt = (k, list, cur) => `<select data-solo="${k}" id="solo-${k}">${list.map(([n, l]) => `<option value="${n}" ${String(cur) === String(n) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   return `<main class="center-page">
+    <a class="allgames" href="../">← All games</a>
     <div class="hero" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
       <img src="${img('lounge')}" alt="" style="width:130px;height:130px">
       <div><h1>NOVA <span>IMPERIUM</span></h1>
@@ -80,7 +81,6 @@ export function home({ name, code, saved, soloSaved, solo, busy, error, local })
       <div class="row"><button class="btn primary" data-act="host" ${busy ? 'disabled' : ''}>${busy === 'host' ? 'Opening room…' : 'Host a new game'}</button>
       ${saved ? `<button class="btn" data-act="resume" ${busy ? 'disabled' : ''}>Resume game ${esc(saved)}</button>` : ''}
       <button class="btn" data-act="tutorial">How to play</button></div></section>
-    <a href="../" class="muted" style="font-size:14px">← All Orbit Arcade games</a>
     ${local ? '<p class="muted" style="font-size:13px">Local test mode: tabs in this browser connect without the internet.</p>' : ''}
   </main>`;
 }
@@ -117,6 +117,7 @@ export function lobby(v, me, isHost, code, inviteUrl) {
     <div class="row">
       ${isHost ? `<button class="btn primary" data-act="start" ${v.players.length < 2 ? 'disabled' : ''} style="flex:1">${v.players.length < 2 ? 'Waiting for players…' : `Start with ${v.players.length} empires`}</button>` : '<div class="panel" style="flex:1">Waiting for the host to start…</div>'}
       <button class="btn" data-act="tutorial">How to play</button>
+      <button class="btn" data-act="arcade">All games</button>
       <button class="btn danger" data-act="leave">Leave</button></div>
   </main>`;
 }
@@ -157,6 +158,7 @@ export function game(v, me, isHost, code, ui) {
       <div class="row">
         ${isHost ? `<button class="btn small" data-act="${v.paused ? 'resumeGame' : 'pauseGame'}">${v.paused ? 'Resume' : 'Pause'}</button>` : ''}
         <button class="btn small" data-act="tutorial">How to play</button>
+        <button class="btn small" data-act="arcade">All games</button>
         <button class="btn small" data-act="leave">Leave</button></div>
     </div>
     ${alert}

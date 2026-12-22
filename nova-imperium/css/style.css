@@ -128,3 +128,6 @@ table.units th { color: var(--muted); font-weight: 600; }
 .bcard .soft:not(.bstat) { min-height: 36px; }
 .bq .line { min-height: 46px; }
 .qempty { width: 34px; height: 34px; border-radius: 8px; border: 1px dashed var(--line2); flex: none; }
+
+.allgames { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line2); background: rgba(10,12,20,.6); color: var(--text, #e6ecf5); text-decoration: none; font-weight: 700; font-size: 15px; }
+.allgames:hover { border-color: var(--accent, #f2a541); }

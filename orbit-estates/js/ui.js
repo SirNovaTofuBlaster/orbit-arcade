@@ -14,6 +14,7 @@ const money = (n) => `₵${Number(n).toLocaleString('en-GB')}`;
 export function home({ name, code, saved, busy, error, local }) {
   return `
   <main class="center-page">
+    <a class="allgames" href="../">← All games</a>
     <div class="hero" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
       ${A.logoMark(130)}
       <div><h1 style="margin:0">${A.wordmark(58)}</h1>
@@ -97,6 +98,7 @@ export function lobby(state, me, isHost, code, inviteUrl) {
     </section>
     <div class="row">
       ${isHost ? `<button class="btn primary" data-act="start" ${state.players.length < 2 ? 'disabled' : ''}>${state.players.length < 2 ? 'Waiting for players…' : `Start with ${state.players.length} players`}</button>` : '<div class="okbox" style="flex:1">Waiting for the host to start the game…</div>'}
+      <button class="btn" data-act="arcade" style="flex:0 0 auto">All games</button>
       <button class="btn danger" data-act="leave" style="flex:0 0 auto">Leave</button>
     </div>
   </main>`;
@@ -383,7 +385,7 @@ export function game(state, me, isHost, code, ui) {
       <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="brandrow">${A.smallMark(32)}<span class="name">ORBIT <span>ESTATES</span></span></span>
       <span class="muted" style="font-size:14px">Room ${esc(code)} · House rules: ${esc(rules)}</span></div>
       <div style="display:flex;align-items:center;gap:12px"><span class="muted" style="font-size:13px">${isHost ? 'Hosted by you — keep this tab open' : 'Connected'} · ${online} online</span>
-      <button class="btn small" data-act="leave">Leave</button></div>
+      <button class="btn small" data-act="arcade">All games</button><button class="btn small" data-act="leave">Leave</button></div>
     </header>
     <div class="layout">
       <div class="board-wrap">${board(state, ui)}</div>

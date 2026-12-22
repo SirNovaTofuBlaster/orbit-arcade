@@ -7,6 +7,7 @@ Multiplayer browser games for 2–4 friends. One person hosts from their browser
 - **Homepage:** `index.html` lists the games.
 - **Orbit Estates:** `orbit-estates/`, a space-station property trading game.
 - **Nova Imperium:** `nova-imperium/`, a real-time space empire game (OGame style): build, research, send fleets, raid and invade. Play solo against AI empires or with friends.
+- **Crownbreak:** `crownbreak/`, a real-time co-op castle siege. Play solo with AI allies or with friends.
 - **Shared code:** `shared/` holds the networking (`net.js`), artwork (`art.js`), rendered planets (`img/`) and PeerJS (`vendor/`).
 
 Old Orbit Estates invite links that point at the site root are forwarded to the game automatically.
@@ -104,3 +105,20 @@ A real-time space empire game for 1–4 players: play **solo** against 1–3 com
 - **AI empires:** they build their economy, research, scout, colonise, raid and invade on their own (`nova-imperium/js/ai.js`). Hard AIs get a production bonus and think faster; easy ones are slower and get less. Solo games run entirely in your browser and pause while the tab is hidden.
 
 Files: `nova-imperium/js/data.js` (all the numbers), `engine.js` (rules, clock, combat), `ai.js` (computer empires), `ui.js` (screens), `sprites.js` (ship art), `main.js` (hosting, solo mode and live updates). Building art is in `nova-imperium/img/`, drawn by `tools/render_buildings.py`. Tests: `test/nova-sim.mjs` and `test/nova-ai.mjs` (whole games between AI empires). To try it alone, open `nova-imperium/?local=1` in several tabs.
+
+---
+
+# Crownbreak
+
+A real-time co-op siege for 1–4 players. Break five walls and kill the king within two hours of game time (the host can pick 1.5× or 2× speed). AI allies can fill empty seats.
+
+- **Supply:** food and gold hire men into each player's camp by themselves. Send them to the front, where they arrive after a few minutes. Stone is shared, and pays for siege engines and upgrades. AI allies only spend their own share of it.
+- **Walls:** the Palisade, Outer Wall, Lower Town, Inner Keep and King's Hall. Engines break stone walls, men win streets and halls.
+- **Classes:** eight, each with three buildings and a seven-skill research tree. Neighbours on the wheel form a bond, and mixed bands fight better.
+- **Buildings:** four shared ones go to level 10 and class ones to level 5. Every level adds to the building's buff.
+- **The castle strikes back** about every seven minutes: night raids, camp fever, supply raids, storms and boiling oil. The more players press the red button, the less it hurts.
+- **Going away:** everyone always sends at least one man a minute, even while away. Up to 60 men wait in camp and research points are saved. After 10 minutes idle (3 if disconnected, at once if you leave) an AI stands in until you come back.
+- **Rubber band:** villagers rally to an army that falls behind, and the king calls up guards against one that races ahead.
+- **Losing:** time runs out, morale reaches zero or the camp burns down.
+
+Files: `crownbreak/js/data.js` (all the numbers), `engine.js` (rules and clock), `ai.js` (allies and stand-ins), `battle.js` (the animated battlefield), `ui.js` (screens), `main.js` (hosting, joining, solo) and `odds.js` (win chances shown when picking classes, made by `tools/crown_odds.mjs`). The art in `crownbreak/img/` was drawn with the scripts in `tools/crownbreak/`. Tests: `test/crown-sim.mjs`. To try multiplayer alone, open `crownbreak/?local=1` in several tabs.

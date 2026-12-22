@@ -358,17 +358,17 @@ function act(a) {
   else app.net?.send({ t: 'act', action: a });
 }
 
-function leave() {
+function leave(dest = location.pathname + (LOCAL ? '?local=1' : '')) {
   if (app.solo) {
     if (app.state.phase === 'playing') { E.pause(app.state, Date.now()); app.lastSave = 0; publish(false); } else localStorage.removeItem(SOLO_SAVE);
-    location.href = location.pathname + (LOCAL ? '?local=1' : ''); return;
+    location.href = dest; return;
   }
   if (app.role === 'host' && app.view?.phase === 'playing' && !confirm('You are the host. Leaving stops the galaxy for everyone (you can resume later from this browser). Leave?')) return;
   if (app.role === 'host' && app.view?.phase === 'playing') { E.pause(app.state, Date.now()); publish(true); }
   if (app.role === 'host' && app.view?.phase !== 'playing') localStorage.removeItem(SAVE);
   if (app.role === 'client' && app.view?.phase === 'lobby') act({ type: 'leaveLobby' });
   sessionStorage.removeItem('ni-room');
-  setTimeout(() => { app.net?.close(); location.href = location.pathname + (LOCAL ? '?local=1' : ''); }, 200);
+  setTimeout(() => { app.net?.close(); location.href = dest; }, 200);
 }
 
 function defaultMission(toId) {
@@ -394,6 +394,7 @@ document.addEventListener('click', (ev) => {
     case 'join': startClient((document.getElementById('code')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '')); break;
     case 'copyLink': navigator.clipboard?.writeText(el.dataset.url).then(() => toast('Invite link copied.', true), () => toast(el.dataset.url, true)); break;
     case 'leave': leave(); break;
+    case 'arcade': leave('../'); break;
     case 'tutorial': app.tut = true; render(true); break;
     case 'closeTut': case 'closeTutBg': app.tut = false; render(true); break;
     case 'start': case 'pauseGame': case 'resumeGame': case 'newGame': act({ type: a }); break;
