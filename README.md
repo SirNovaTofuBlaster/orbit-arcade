@@ -10,6 +10,7 @@ Multiplayer browser games for 2–4 friends. One person hosts from their browser
 - **Nova Imperium:** `nova-imperium/`, a real-time space empire game (OGame style): build, research, send fleets, raid and invade. Play solo against AI empires or with friends.
 - **Crownbreak:** `crownbreak/`, a real-time co-op castle siege. Play solo with AI allies or with friends.
 - **Rustbowl:** `rustbowl/`, a 3D demolition derby. Play solo against computer drivers or with friends.
+- **Rubble:** `rubble/`, a 3D city-flattening game. Two shots per random city, 21 weapons to research, saves in the browser. Play solo or see who does the most damage to the same city.
 - **Shared code:** `shared/` holds the networking (`net.js`), artwork (`art.js`), rendered planets (`img/`) and PeerJS (`vendor/`).
 
 Old Orbit Estates invite links that point at the site root are forwarded to the game automatically.

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubble — Orbit Arcade</title>
+<meta name="description" content="Two shots, one empty city. Flatten it, get paid, and work your way up from a trebuchet to a black hole.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314161a'/%3E%3Cpath d='M5 27V15h6v12M21 27V9l6 4v14' fill='%23d3d6db'/%3E%3Cpath d='M16 5l2.500 6 6-1-3 5 4 5-6 0-3.500 6-3.500-6-6 0 4-5-3-5 6 1z' fill='%23ff5a26'/%3E%3C/svg%3E">
+<script src="../shared/vendor/peerjs.min.js"></script>
+</head>
+<body>
+<header id="top"></header>
+<main>
+  <section id="city" aria-label="City">
+    <div id="frame">
+      <canvas id="view" tabindex="0" aria-label="The city. Point and click to fire. Arrow keys move the aim, Space fires, Q and E turn, plus and minus zoom."></canvas>
+      <div id="tags" aria-hidden="true"></div>
+      <div id="hud"></div>
+    </div>
+    <aside id="side" aria-label="Weapons and payout"></aside>
+  </section>
+  <section id="lab" aria-label="Research" hidden></section>
+  <section id="friends" aria-label="Friends" hidden></section>
+</main>
+<noscript><p style="padding:24px">Rubble needs JavaScript turned on.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
