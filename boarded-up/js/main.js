@@ -1,5 +1,5 @@
 import { create } from './view.js';
-import { Sim, GUNS, STRIKES, WORKS, CLASSES, workCost } from './sim.js';
+import { Sim, crew, GUNS, LADDER, STRIKES, WORKS, CLASSES, workCost, upPrice, UPS } from './sim.js';
 import { Mirror, pack, slim, trim } from './sync.js';
 import { Room, clean } from './room.js';
 import { patch } from './patch.js';
@@ -10,7 +10,7 @@ const token = (() => { try { let t = sessionStorage.getItem('oe-token'); if (!t)
 const usd = (n) => '$' + Math.floor(n).toLocaleString('en-US'), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const tool = (d) => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
 
-const app = { at: 'menu', k: KEYS.includes(read('bu-class')) ? read('bu-class') : 'gunner', name: read('oe-name') || '', code: '', busy: '', error: '', wait: '', no3d: false, strike: null, moved: false, news: [], best: +read('bu-best') || 0, shop: 'house' };
+const app = { at: 'menu', k: KEYS.includes(read('bu-class')) ? read('bu-class') : 'gunner', name: read('oe-name') || '', code: '', busy: '', error: '', wait: '', no3d: false, strike: null, moved: false, news: [], best: +read('bu-best') || 0, shop: 'guns' };
 let z = null, sim = null, room = null, out = [], strikes = [], seed = 0; const held = new Map(), owed = new Map();
 const online = () => !!room, boss = () => !room || room.host, mine = () => sim?.you, named = (k) => room?.s?.players.find((p) => p.k === k && p.on)?.name;
 
@@ -20,17 +20,17 @@ function build(n, then) { // let the message paint before the heavy work
   setTimeout(() => { try { if (!z) { z = create(view, { seed: n, onEvent: heard, onFrame: follow }); z.look(36); z.start(); } else z.load(n); } catch (e) { console.error(e); app.no3d = true; app.wait = ''; return draw(); } z.aim(null); then(); app.wait = ''; draw(); view.focus({ preventScroll: true }); }, 60);
 }
 function begin() {
-  const n = 1 + Math.floor(Math.random() * 1e9), humans = online() ? room.s.players.filter((p) => p.on).map((p) => p.k) : [app.k]; out = []; strikes = []; owed.clear(); if (online()) { room.phase('play'); room.net.broadcast({ t: 'start', seed: n, strikes: [] }); }
-  build(n, () => { sim = new Sim({ home: z.g.city.home, block: z.block, floor: z.floor, humans }); sim.you = sim.men.find((m) => m.k === (online() ? room.who(room.me).k : app.k)); z.attach(sim); });
+  const n = 1 + Math.floor(Math.random() * 1e9), humans = online() ? room.s.players.filter((p) => p.on).map((p) => p.k) : [app.k], team = crew(humans); out = []; strikes = []; owed.clear(); if (online()) { room.team = team; room.phase('play'); room.net.broadcast({ t: 'start', seed: n, team, strikes: [] }); }
+  build(n, () => { sim = new Sim({ home: z.g.city.home, block: z.block, floor: z.floor, humans, team }); sim.you = sim.men.find((m) => m.k === (online() ? room.who(room.me).k : app.k)); z.attach(sim); });
 }
-function follower(m) { build(m.seed, () => { sim = new Mirror(z.g.city.home, z.floor); sim.you = sim.men.find((q) => q.k === room.who(room.me)?.k); z.attach(sim); const old = m.strikes.slice(-14); for (const [k, x, y] of old) z.g.fire(k, x, y, 0, { size: 1, power: 1, extra: 0 }); if (old.length) z.run(5); }); }
+function follower(m) { build(m.seed, () => { sim = new Mirror(z.g.city.home, z.floor, m.team); sim.you = sim.men.find((q) => q.k === room.who(room.me)?.k); z.attach(sim); const old = m.strikes.slice(-14); for (const [k, x, y] of old) z.g.fire(k, x, y, 0, { size: 1, power: 1, extra: 0 }); if (old.length) z.run(5); }); }
 function quit(why = '') { room?.leave(); room = null; sim = null; app.at = 'menu'; app.error = why; app.busy = ''; app.strike = null; z?.pause(); draw(); }
 function makeRoom() {
   const r = new Room({ local: LOCAL, token }); r.onRoom = () => { if (r !== room) return; if (r.s.phase === 'lobby' && app.at !== 'lobby') { app.at = 'lobby'; sim = null; z?.pause(); } const me = r.who(r.me); if (me) app.k = me.k; draw(); }; r.onEnd = (why) => r === room && quit(why);
   r.onHost = (m) => { if (r !== room) return; if (m.t === 'start') follower(m); else if (m.t === 's' && sim?.remote) sim.take(m.s, m.e); };
   r.onInput = (p, m) => { const man = sim?.men?.find((q) => q.k === p.k); if (man && r.s.phase === 'play') act(man, m); };
   r.onGone = (p) => { const m = sim?.men?.find((q) => q.k === p.k); if (m) { m.bot = true; say(`${p.name} left`, true); } };
-  r.onJoin = (p, c) => { const m = sim?.men?.find((q) => q.k === p.k); if (m) m.bot = false; r.net.send(c, { t: 'start', seed, strikes }); say(`${p.name} joined`); }; return r;
+  r.onJoin = (p, c) => { const m = sim?.men?.find((q) => q.k === p.k); if (m) m.bot = false; r.net.send(c, { t: 'start', seed, team: sim.team, strikes }); say(`${p.name} joined`); }; return r;
 }
 async function net(how) {
   app.name = clean($('name')?.value || app.name || 'Player'); write('oe-name', app.name); app.error = ''; const code = ($('code')?.value || '').trim().toUpperCase(); if (how === 'join' && code.length !== 5) { app.error = 'The code has 5 letters.'; return draw(); }
@@ -40,7 +40,7 @@ async function net(how) {
 // ---------- doing things: straight into the rules here, or as a message to the host ----------
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 function act(m, a) {
-  if (a.t === 'move') { if (num(a.x) && num(a.z)) sim.move(m, a.x, a.z); } else if (a.t === 'skill') { if ([0, 1, 2].includes(a.i)) sim.skill(m, a.i); } else if (a.t === 'buy') { if (Object.hasOwn(GUNS, a.k)) sim.buy(m, a.k); } else if (a.t === 'up') sim.upgrade(m); else if (a.t === 'build') sim.build(a.k); else if (a.t === 'send') { if (sim.rest > 0 || sim.queue.length + sim.zombies.length < 260) sim.send(); }
+  if (a.t === 'move') { if (num(a.x) && num(a.z)) sim.move(m, a.x, a.z); } else if (a.t === 'skill') { if ([0, 1, 2].includes(a.i)) sim.skill(m, a.i); } else if (a.t === 'buy') { if (Object.hasOwn(GUNS, a.k)) sim.buy(m, a.k); } else if (a.t === 'up') sim.upgrade(m); else if (a.t === 'build') sim.build(a.k); else if (a.t === 'send') { if (sim.rest > 0 || sim.queue.length < 900) sim.send(); }
   else if (a.t === 'strike' && num(a.x) && num(a.z)) { const L = z.g.city.half, c = (v) => Math.max(-L, Math.min(L, v)); sim.strike(a.k, c(a.x), c(a.z)); }
 }
 function go(a) { if (!sim || sim.over) return; if (sim.remote) { room.net.send(a); if (a.t === 'move') { const m = mine(); m.tx = Math.max(-5.75, Math.min(5.75, a.x)); m.tz = Math.max(-4.25, Math.min(4.25, a.z)); } } else act(mine(), a); }
@@ -100,17 +100,17 @@ function hud() {
   const party = sim.men.map((m) => { const k = m.hp / m.max; return `<div class="dark" ${m === you ? `style="border-color:${m.colour}"` : ''}><div class="r"><span>${esc(m === you ? 'You' : named(m.k) || m.name)}</span><small>${m.down ? 'Down' : ''}</small></div><div class="hp"><i style="width:${Math.max(0, Math.round(k * 100))}%;background:${k < 0.35 ? '#e5503f' : m.colour}"></i></div><small>${m.fix >= 0 ? 'Boarding up' : GUNS[m.gun].name + (m.level ? ' +' + m.level : '')}</small></div>`; }).join('');
   const skills = you.skills.map(([, name, cd], i) => `<button class="dark" data-a="skill" data-v="${i}" style="--c:${you.colour}" ${you.cd[i] > 0 || you.down ? 'disabled' : ''}><i style="height:${Math.round(you.cd[i] / cd * 100)}%"></i><span class="big">${i + 1}</span><span>${name}</span></button>`).join('');
   const lost = !sim.over ? '' : `<div class="cover lost"><div><h2>OVERRUN</h2><p>Wave ${sim.wave}, ${sim.kills} kills</p><div class="bar">${boss() ? `<button class="red" data-a="again">Again</button><button class="line" data-a="lobby">Change survivors</button>` : '<span>Waiting for the host</span>'}</div></div></div>`;
-  return `<div class="news" role="status">${app.news.slice(-4).map((n) => `<div class="${n.bad ? 'bad' : ''}">${esc(n.text)}</div>`).join('')}</div>${hint ? `<div class="note dark">${hint}</div>` : '<div hidden></div>'}
+  const huge = sim.zombies.filter((q) => q.kind === 'goliath' && !q.dead), big = huge.length ? `<div class="boss"><span class="big">Goliath${huge.length > 1 ? ' ×' + huge.length : ''}</span><div class="hp"><i style="width:${Math.max(1, Math.round(huge.reduce((a, q) => a + q.hp / q.max, 0) / huge.length * 100))}%;background:#ff5a2a"></i></div></div>` : '<div hidden></div>';
+  return `${big}<div class="news" role="status">${app.news.slice(-4).map((n) => `<div class="${n.bad ? 'bad' : ''}">${esc(n.text)}</div>`).join('')}</div>${hint ? `<div class="note dark">${hint}</div>` : '<div hidden></div>'}
     <div class="tools"><button class="dark" data-a="zoom" data-v="0.78" aria-label="Zoom in">${tool('M10 4v12M4 10h12')}</button><button class="dark" data-a="zoom" data-v="1.28" aria-label="Zoom out">${tool('M4 10h12')}</button><button class="dark" data-a="turn" aria-label="Turn the view">${tool('M16 10a6 6 0 1 1-2-4.500M14.500 2v4h-4')}</button><button class="dark" data-a="home" aria-label="Back to the house">${tool('M3 10l7-6 7 6M5 9v7h10V9')}</button></div>
     <div class="low"><div class="party">${party}</div><div class="skills">${skills}</div></div>${lost}`;
 }
 function side() {
   if (!sim || app.wait) return ''; const m = mine(), at = app.shop, tab = (id, name) => `<button data-a="shop" data-v="${id}" aria-pressed="${at === id}">${name}</button>`;
-  const guns = Object.entries(GUNS).map(([k, g]) => `<button data-a="buy" data-v="${k}" aria-pressed="${m.gun === k}" ${m.gun === k || m.cash < g.cost ? 'disabled' : ''}><span>${g.name}</span><b>${m.gun === k ? 'In hand' : g.cost ? usd(g.cost) : 'Free'}</b></button>`).join('');
-  const cost = Math.round((250 + GUNS[m.gun].cost * 0.5) * (1 + m.level * 1.1) / 50) * 50, full = m.level > 4, pot = `<span>${usd(sim.pot)}</span>`;
-  const house = () => Object.entries(WORKS).map(([k, w]) => { const l = sim.works[k], c = workCost(k, l); return `<button data-a="build" data-v="${k}" ${l > 2 || sim.pot < c ? 'disabled' : ''}><span>${w.name}</span><span class="row"><b>${l > 2 ? 'Full' : usd(c)}</b><span class="lv" role="img" aria-label="Level ${l} of 3">${[0, 1, 2].map((i) => `<i class="${i < l ? 'f' : ''}"></i>`).join('')}</span></span></button>`; }).join('');
+  const guns = () => { const l = m.level, c = upPrice(l), full = l >= UPS; return `<div class="shop">${LADDER.map((k, i) => { const w = GUNS[k], own = m.own >> i & 1, on = m.gun === k; return `<button data-a="buy" data-v="${k}" aria-pressed="${on}" class="${own && !on ? 'own' : ''}" ${on || (!own && m.cash < w.cost) ? 'disabled' : ''}><span>${w.name}</span><b>${on ? 'In hand' : own ? 'Owned' : usd(w.cost)}</b></button>`; }).join('')}<button class="up" data-a="up" ${full || m.cash < c ? 'disabled' : ''}><span>Damage +25%</span><span class="row"><b>${full ? 'Full' : usd(c)}</b><span>${l}/${UPS}</span></span></button></div>`; };
+  const house = () => Object.entries(WORKS).map(([k, w]) => { const l = sim.works[k], c = workCost(k, l, sim.cut); return `<button data-a="build" data-v="${k}" ${l > 2 || sim.pot < c ? 'disabled' : ''}><span>${w.name}</span><span class="row"><b>${l > 2 ? 'Full' : usd(c)}</b><span class="lv" role="img" aria-label="Level ${l} of 3">${[0, 1, 2].map((i) => `<i class="${i < l ? 'f' : ''}"></i>`).join('')}</span></span></button>`; }).join('');
   const bombs = () => Object.entries(STRIKES).map(([k, s]) => `<button data-a="strike" data-v="${k}" class="${app.strike === k ? 'on' : ''}" ${sim.pot < s.cost ? 'disabled' : ''}><span>${s.name}</span><b>${usd(s.cost)}</b></button>`).join('');
-  return `<div><section><h2>Guns</h2><div class="shop">${guns}</div><button class="wide" data-a="up" ${full || m.cash < cost ? 'disabled' : ''}><span>Upgrade ${GUNS[m.gun].name}</span><b>${full ? 'Full' : usd(cost)}</b></button></section><section><h2><span class="tabs">${tab('house', 'House')}${tab('strikes', 'Strikes')}</span>${pot}</h2><div class="shop" data-k="${at}">${at === 'house' ? house() : bombs()}</div></section></div>`;
+  return `<div><div class="tabs" role="group" aria-label="Shop">${tab('guns', 'Guns')}${tab('house', 'House')}${tab('strikes', 'Strikes')}</div><section data-k="${at}"><h2><span>${at === 'guns' ? 'Your money' : 'Team pot'}</span><span>${usd(at === 'guns' ? m.cash : sim.pot)}</span></h2>${at === 'guns' ? guns() : `<div class="shop">${at === 'house' ? house() : bombs()}</div>`}</section></div>`;
 }
 function draw() { const play = app.at === 'play'; $('menu').hidden = play; $('game').hidden = !play; patch($('top'), top()); if (play) { patch($('hud'), hud()); patch($('side'), side()); } else patch($('menu'), menu()); }
 function follow() { // names above your friends

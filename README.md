@@ -11,7 +11,7 @@ Multiplayer browser games for 2–4 friends. One person hosts from their browser
 - **Crownbreak:** `crownbreak/`, a real-time co-op castle siege. Play solo with AI allies or with friends.
 - **Rustbowl:** `rustbowl/`, a 3D demolition derby. Play solo against computer drivers or with friends.
 - **Rubble:** `rubble/`, a 3D city-flattening game. Two shots per random city, 28 weapons to research, saves in the browser. Play solo or see who does the most damage to the same city.
-- **Boarded Up:** `boarded-up/`, a 3D zombie survival game for 1 to 4 players in the Rubble city. Four classes, windows to board, a house to fortify, Rubble's weapons outside. The computer plays empty spots.
+- **Boarded Up:** `boarded-up/`, a 3D zombie survival game for 1 to 4 players in the Rubble city. Eight classes, 13 guns, 14 house upgrades, 12 kinds of zombie and up to 520 of them at once. Rubble's weapons outside. The computer plays empty spots.
 - **Shared code:** `shared/` holds the networking (`net.js`), artwork (`art.js`), rendered planets (`img/`) and PeerJS (`vendor/`).
 
 Old Orbit Estates invite links that point at the site root are forwarded to the game automatically.

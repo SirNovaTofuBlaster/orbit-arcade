@@ -1,12 +1,12 @@
 // Who's in, who plays what, and passing messages between browsers.
 import { hostRoom, joinRoom } from '../../shared/net.js';
 import { CLASSES } from './sim.js';
-const PREFIX = 'boarded-v1-', KEYS = Object.keys(CLASSES), code5 = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(5))].map((b) => A[b % A.length]).join(''); };
+const PREFIX = 'boarded-v2-', KEYS = Object.keys(CLASSES), code5 = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(5))].map((b) => A[b % A.length]).join(''); };
 export const clean = (n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Player';
 export class Room {
   constructor(o) { Object.assign(this, o, { host: false, net: null, me: null, s: null, conns: new Map(), tokens: {} }); }
   who(id) { return this.s?.players.find((p) => p.id === id); }
-  free(want) { const used = this.s.players.map((p) => p.k); return !used.includes(want) && KEYS.includes(want) ? want : KEYS.find((k) => !used.includes(k)); }
+  free(want) { const used = this.s.players.map((p) => p.k); const ok = (k) => KEYS.includes(k) && !used.includes(k) && (this.s.phase === 'lobby' || !this.team || this.team.includes(k)); return ok(want) ? want : KEYS.find(ok); }
   async open(name, k) { this.host = true; this.code = code5(); this.me = 'p0'; this.tokens[this.token] = 'p0'; this.s = { code: this.code, phase: 'lobby', players: [{ id: 'p0', name: clean(name), k, on: true }] }; this.net = await hostRoom(this.code, this.local, { onData: (c, m) => this.heard(c, m), onClose: (c) => { const p = this.who(this.conns.get(c)); this.conns.delete(c); if (p && ![...this.conns.values()].includes(p.id)) { p.on = false; if (this.s.phase === 'lobby') this.s.players = this.s.players.filter((q) => q !== p); this.onGone?.(p); this.push(); } } }, PREFIX); this.push(); }
   heard(c, m) {
     if (!m || typeof m !== 'object') return; if (m.t === 'hi') { const token = String(m.token || '').slice(0, 80), id = Object.hasOwn(this.tokens, token) ? this.tokens[token] : null; let p = id && this.who(id); if (!p) { if (this.s.players.length >= 4) return this.net.send(c, { t: 'no', why: 'That room is full.' }); let n = 1; while (this.who('p' + n)) n++; p = { id: 'p' + n, name: clean(m.name), k: this.free(m.k), on: true }; this.s.players.push(p); this.tokens[token] = p.id; } p.on = true; this.conns.set(c, p.id); this.net.send(c, { t: 'you', id: p.id }); this.push(); if (this.s.phase === 'play') this.onJoin?.(p, c); return; }
