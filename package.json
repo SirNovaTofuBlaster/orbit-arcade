@@ -1,1 +1,1 @@
-{"name":"orbit-arcade","private":true,"type":"module","scripts":{"test":"node test/orbit-sim.mjs && node test/nova-sim.mjs && node test/nova-ai.mjs && node test/crown-sim.mjs"}}
+{"name":"orbit-arcade","private":true,"type":"module","scripts":{"test":"node test/orbit-sim.mjs && node test/nova-sim.mjs && node test/nova-ai.mjs && node test/crown-sim.mjs && node test/rust-sim.mjs"}}

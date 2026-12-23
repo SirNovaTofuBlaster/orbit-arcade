@@ -24,6 +24,7 @@ function hostPeer(code, { onOpen, onData, onClose }) {
       resolve({
         send(id, msg) { const c = conns.get(id); if (c?.open) c.send(msg); },
         broadcast(msg) { for (const c of conns.values()) if (c.open) c.send(msg); },
+        backlog(id) { return conns.get(id)?.dataChannel?.bufferedAmount || 0; },   // bytes still waiting to go out
         drop(id) { conns.get(id)?.close(); conns.delete(id); },
         close() { peer.destroy(); },
       });

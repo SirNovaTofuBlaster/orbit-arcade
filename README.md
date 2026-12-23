@@ -9,6 +9,7 @@ Multiplayer browser games for 2–4 friends. One person hosts from their browser
 - **Orbit Estates 3D:** `orbit-estates-3d/`, the same game on a 3D board. Both versions can join the same room.
 - **Nova Imperium:** `nova-imperium/`, a real-time space empire game (OGame style): build, research, send fleets, raid and invade. Play solo against AI empires or with friends.
 - **Crownbreak:** `crownbreak/`, a real-time co-op castle siege. Play solo with AI allies or with friends.
+- **Rustbowl:** `rustbowl/`, a 3D demolition derby. Play solo against computer drivers or with friends.
 - **Shared code:** `shared/` holds the networking (`net.js`), artwork (`art.js`), rendered planets (`img/`) and PeerJS (`vendor/`).
 
 Old Orbit Estates invite links that point at the site root are forwarded to the game automatically.
@@ -126,3 +127,17 @@ A real-time co-op siege for 1–4 players. Break five walls and kill the king wi
 - **Losing:** time runs out, morale reaches zero or the camp burns down.
 
 Files: `crownbreak/js/data.js` (all the numbers), `engine.js` (rules and clock), `ai.js` (allies and stand-ins), `battle.js` (the animated battlefield), `ui.js` (screens), `main.js` (hosting, joining, solo) and `odds.js` (win chances shown when picking classes, made by `tools/crown_odds.mjs`). The art in `crownbreak/img/` was drawn with the scripts in `tools/crownbreak/`. Tests: `test/crown-sim.mjs`. To try multiplayer alone, open `crownbreak/?local=1` in several tabs.
+
+---
+
+# Rustbowl
+
+A demolition derby for 1–4 players in a 3D arena, with computer drivers filling the other cars (4–12 in all). A game is 1, 3, 5 or 7 rounds of up to three minutes. Prize money buys upgrades in the garage between rounds, and the best total score wins.
+
+- **Scoring:** damage dealt, 500 for each wreck and a bonus for the last four cars running.
+- **Damage:** every hit pushes in the car's actual mesh where it landed. Panels bend, then tear off. Front damage slows a car and side damage makes it pull to one side.
+- **Upgrades:** ten parts with three levels each. Most of them show on the car.
+- **Online:** the host's browser runs the physics and sends 20 updates a second. Each friend's browser runs a ghost copy, rewinds it to every update and replays the inputs the host hasn't used yet, so steering feels instant. Dents are sent as hits, so every screen shows the same wreck.
+- **Dropping out:** a computer driver takes over until you're back. Latecomers watch, then take a computer driver's place in the next round. If the host's tab closes, **Resume** restarts the current round from the garage.
+
+Files: `rustbowl/js/sim.js` (crash physics, power-ups, computer drivers), `match.js` (rounds, money, upgrades), `wire.js` (updates and lag hiding), `car.js` (car models, denting and tearing), `scene.js` (arena and garage in 3D), `sound.js` (generated sounds), `input.js` (keys, mouse, touch, gamepad), `ui.js` and `main.js`. Tests: `test/rust-sim.mjs`. To try multiplayer alone, open `rustbowl/?local=1` in several tabs.

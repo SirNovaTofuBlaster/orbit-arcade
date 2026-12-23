@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rustbowl — Orbit Arcade</title>
+<meta name="description" content="Smash your friends' cars to scrap in a 3D arena. 1–4 players, in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1915'/%3E%3Cpath d='M4 20l3-8h14l4 5 4 1v4H4z' fill='%23e2402c'/%3E%3Ccircle cx='10' cy='22' r='3.500' fill='%23f2b81c'/%3E%3Ccircle cx='23' cy='22' r='3.500' fill='%23f2b81c'/%3E%3C/svg%3E">
+<script src="../shared/vendor/peerjs.min.js"></script>
+</head>
+<body>
+<canvas id="garage" hidden aria-label="Your car on a turntable" role="img"></canvas>
+<canvas id="arena" hidden tabindex="0" aria-label="The arena. W A S D or arrow keys to drive, Space to drift, E to use a power-up."></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="app"></div>
+<div id="touch" hidden><div id="stick"><i></i></div><button id="drift">Drift</button><button id="fire" hidden></button></div>
+<noscript><p style="padding:24px">Rustbowl needs JavaScript turned on.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

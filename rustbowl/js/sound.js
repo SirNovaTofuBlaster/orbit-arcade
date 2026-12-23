@@ -1,0 +1,21 @@
+// Every sound is made on the spot from noise and simple tones, so there are no files to load.
+let ctx = null, out = null, noise = null, eng = null, skid = null; const KEY = 'rb-mute';
+let muted = (() => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } })();
+export const isMuted = () => muted;
+export function setMuted(on) { muted = on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* fine */ } if (out) out.gain.setTargetAtTime(on ? 0 : 0.55, ctx.currentTime, 0.03); }
+export function wake() { // browsers only allow sound after a click or key press
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A(); out = ctx.createGain(); out.gain.value = muted ? 0 : 0.55; const lim = ctx.createDynamicsCompressor(); out.connect(lim); lim.connect(ctx.destination);
+  noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const g = ctx.createGain(), f = ctx.createBiquadFilter(), o = ctx.createOscillator(), o2 = ctx.createOscillator(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 300; o.type = 'sawtooth'; o2.type = 'square'; o.connect(f); o2.connect(f); f.connect(g); g.connect(out); o.start(); o2.start(); eng = { g, f, o, o2 };
+  const n = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain(); n.buffer = noise; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = 900; nf.Q.value = 0.8; ng.gain.value = 0; n.connect(nf); nf.connect(ng); ng.connect(out); n.start(); skid = ng;
+}
+function burst(vol, secs, type, f0, f1) { const t = ctx.currentTime, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noise; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + secs); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + secs); n.connect(f); f.connect(g); g.connect(out); n.start(t, Math.random()); n.stop(t + secs); }
+function tone(vol, secs, f0, f1, type = 'sine', wait = 0) { const t = ctx.currentTime + wait, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + secs); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + secs); o.connect(g); g.connect(out); o.start(t); o.stop(t + secs); }
+export function motor(c, on) { // engine note and tyre squeal for the car you're in
+  if (!ctx) return; const t = ctx.currentTime, sp = Math.hypot(c?.vx || 0, c?.vz || 0), live = on && c && !c.out, pull = Math.abs(c?.in?.t || 0), rev = 42 + (sp % 9) * 5 + sp * 2.6 + pull * 12 + (c?.fx?.nitro ? 45 : 0); eng.o.frequency.setTargetAtTime(rev, t, 0.05); eng.o2.frequency.setTargetAtTime(rev * 0.5, t, 0.05); eng.f.frequency.setTargetAtTime(220 + rev * 5 + pull * 260, t, 0.06); eng.g.gain.setTargetAtTime(live ? 0.075 + pull * 0.05 : 0, t, 0.08); skid.gain.setTargetAtTime(live && !c.air && (c.slip > 2.2 || c.in.hb) && sp > 5 ? 0.05 : 0, t, 0.05);
+}
+export function play(e, near) {
+  if (!ctx || muted || ctx.state !== 'running' || near <= 0.02) return;
+  if (e.type === 'crash') { const v = Math.min(1, e.power / 22) * near; burst(0.75 * v, 0.12 + v * 0.35, 'bandpass', 2600, 420); burst(0.6 * v, 0.2 + v * 0.3, 'lowpass', 700, 90); tone(0.5 * v, 0.22, 130, 45); if (e.power > 10) for (let i = 0; i < 3; i++) tone(0.1 * v, 0.3, 700 + Math.random() * 1500, 500, 'triangle', 0.04 + Math.random() * 0.16); } else if (e.type === 'boom') { burst(1.1 * near, 1.3, 'lowpass', 1400, 50); tone(0.9 * near, 0.8, 95, 28); } else if (e.type === 'land' && e.power > 5) burst(0.3 * near, 0.18, 'lowpass', 420, 80); else if (e.type === 'pick') { tone(0.16 * near, 0.12, 520, 780, 'triangle'); tone(0.16 * near, 0.18, 780, 1180, 'triangle', 0.09); } else if (e.type === 'use') { if (e.kind === 'shock') { tone(0.6 * near, 0.7, 320, 40, 'sawtooth'); burst(0.4 * near, 0.6, 'lowpass', 2200, 120); } else tone(0.2 * near, 0.35, 300, 900, 'sawtooth'); }
+}
+export const beep = (go) => { if (ctx && !muted) tone(0.3, go ? 0.6 : 0.16, go ? 880 : 440, go ? 870 : 435, 'square'); };
