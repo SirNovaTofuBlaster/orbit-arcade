@@ -78,7 +78,11 @@ header .cash { margin-left: auto; font-size: 38px; color: var(--lime); font-vari
 #side > div { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: #4a5260 transparent; }
 #side section { display: flex; flex-direction: column; gap: 7px; }
 #side h2 { font-size: 25px; display: flex; justify-content: space-between; align-items: baseline; }
-#side h2 span { color: var(--lime); font-variant-numeric: tabular-nums; }
+#side h2 > span:last-child { color: var(--lime); font-variant-numeric: tabular-nums; }
+.tabs { display: flex; gap: 6px; }
+.tabs button { min-height: 44px; padding: 0 13px; border-radius: 7px; background: transparent; color: var(--soft); font: inherit; }
+.tabs button:hover { background: var(--panel); }
+.tabs [aria-pressed="true"] { background: #3a414c; color: var(--text); }
 .shop { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .shop button, .wide { min-height: 53px; padding: 4px 10px 5px; border: 2px solid transparent; border-radius: 7px; background: var(--panel); text-align: left; font-weight: 600; line-height: 1.15; display: flex; flex-direction: column; justify-content: space-between; gap: 1px; }
 .shop button:hover:not(:disabled), .wide:hover:not(:disabled) { background: #2e3540; }

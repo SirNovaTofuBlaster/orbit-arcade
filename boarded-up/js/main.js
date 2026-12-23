@@ -10,13 +10,13 @@ const token = (() => { try { let t = sessionStorage.getItem('oe-token'); if (!t)
 const usd = (n) => '$' + Math.floor(n).toLocaleString('en-US'), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const tool = (d) => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
 
-const app = { at: 'menu', k: KEYS.includes(read('bu-class')) ? read('bu-class') : 'gunner', name: read('oe-name') || '', code: '', busy: '', error: '', wait: '', no3d: false, strike: null, moved: false, news: [], best: +read('bu-best') || 0, swap: 0, resting: null, had: 0 };
+const app = { at: 'menu', k: KEYS.includes(read('bu-class')) ? read('bu-class') : 'gunner', name: read('oe-name') || '', code: '', busy: '', error: '', wait: '', no3d: false, strike: null, moved: false, news: [], best: +read('bu-best') || 0, shop: 'house' };
 let z = null, sim = null, room = null, out = [], strikes = [], seed = 0; const held = new Map(), owed = new Map();
 const online = () => !!room, boss = () => !room || room.host, mine = () => sim?.you, named = (k) => room?.s?.players.find((p) => p.k === k && p.on)?.name;
 
 // ---------- starting ----------
 function build(n, then) { // let the message paint before the heavy work
-  app.at = 'play'; app.wait = 'Building the city'; app.strike = null; app.news = []; app.resting = null; sim = null; seed = n; draw();
+  app.at = 'play'; app.wait = 'Building the city'; app.strike = null; app.news = []; sim = null; seed = n; draw();
   setTimeout(() => { try { if (!z) { z = create(view, { seed: n, onEvent: heard, onFrame: follow }); z.look(36); z.start(); } else z.load(n); } catch (e) { console.error(e); app.no3d = true; app.wait = ''; return draw(); } z.aim(null); then(); app.wait = ''; draw(); view.focus({ preventScroll: true }); }, 60);
 }
 function begin() {
@@ -76,10 +76,9 @@ setInterval(walk, 90);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, v = b.dataset.v;
-  if (['buy', 'up', 'build', 'strike'].includes(a) && Date.now() - app.swap < 450) return; // the shop just changed under the pointer
   if (a === 'pick') { if (room) room.choose(v); else { app.k = v; } write('bu-class', v); } else if (a === 'solo') { app.name = clean($('name')?.value || app.name); app.error = ''; begin(); if (z) z.start(); } else if (a === 'host' || a === 'join') net(a); else if (a === 'start' || a === 'again') { if (boss()) begin(); z?.start(); } else if (a === 'lobby') { if (room) room.phase('lobby'); else quit(); } else if (a === 'leave') quit();
-  else if (a === 'send') go({ t: 'send' }); else if (a === 'skill') go({ t: 'skill', i: +v }); else if (a === 'buy') go({ t: 'buy', k: v }); else if (a === 'up') go({ t: 'up' }); else if (a === 'build') go({ t: 'build', k: v }); else if (a === 'strike') lay(app.strike === v ? null : v); else if (a === 'zoom') z?.zoom(+v); else if (a === 'turn') z?.turn(Math.PI / 4); else if (a === 'home') z?.ease(36);
-  if (app.at === 'play' && a !== 'strike' && sim && e.detail) view.focus({ preventScroll: true }); draw();
+  else if (a === 'shop') { app.shop = v; if (app.strike) lay(null); } else if (a === 'send') go({ t: 'send' }); else if (a === 'skill') go({ t: 'skill', i: +v }); else if (a === 'buy') go({ t: 'buy', k: v }); else if (a === 'up') go({ t: 'up' }); else if (a === 'build') go({ t: 'build', k: v }); else if (a === 'strike') lay(app.strike === v ? null : v); else if (a === 'zoom') z?.zoom(+v); else if (a === 'turn') z?.turn(Math.PI / 4); else if (a === 'home') z?.ease(36);
+  if (app.at === 'play' && a !== 'strike' && a !== 'shop' && sim && e.detail) view.focus({ preventScroll: true }); draw();
 });
 document.addEventListener('submit', (e) => { e.preventDefault(); net('join'); });
 
@@ -106,12 +105,12 @@ function hud() {
     <div class="low"><div class="party">${party}</div><div class="skills">${skills}</div></div>${lost}`;
 }
 function side() {
-  if (!sim || app.wait) return ''; const m = mine(), rest = sim.building; if (app.resting !== rest) { app.resting = rest; app.swap = Date.now(); if (rest && app.strike) { app.strike = null; z.aim(null); view.classList.remove('aim'); } }
+  if (!sim || app.wait) return ''; const m = mine(), at = app.shop, tab = (id, name) => `<button data-a="shop" data-v="${id}" aria-pressed="${at === id}">${name}</button>`;
   const guns = Object.entries(GUNS).map(([k, g]) => `<button data-a="buy" data-v="${k}" aria-pressed="${m.gun === k}" ${m.gun === k || m.cash < g.cost ? 'disabled' : ''}><span>${g.name}</span><b>${m.gun === k ? 'In hand' : g.cost ? usd(g.cost) : 'Free'}</b></button>`).join('');
   const cost = Math.round((250 + GUNS[m.gun].cost * 0.5) * (1 + m.level * 1.1) / 50) * 50, full = m.level > 4, pot = `<span>${usd(sim.pot)}</span>`;
   const house = () => Object.entries(WORKS).map(([k, w]) => { const l = sim.works[k], c = workCost(k, l); return `<button data-a="build" data-v="${k}" ${l > 2 || sim.pot < c ? 'disabled' : ''}><span>${w.name}</span><span class="row"><b>${l > 2 ? 'Full' : usd(c)}</b><span class="lv" role="img" aria-label="Level ${l} of 3">${[0, 1, 2].map((i) => `<i class="${i < l ? 'f' : ''}"></i>`).join('')}</span></span></button>`; }).join('');
   const bombs = () => Object.entries(STRIKES).map(([k, s]) => `<button data-a="strike" data-v="${k}" class="${app.strike === k ? 'on' : ''}" ${sim.pot < s.cost ? 'disabled' : ''}><span>${s.name}</span><b>${usd(s.cost)}</b></button>`).join('');
-  return `<div><section><h2>Guns</h2><div class="shop">${guns}</div><button class="wide" data-a="up" ${full || m.cash < cost ? 'disabled' : ''}><span>Upgrade ${GUNS[m.gun].name}</span><b>${full ? 'Full' : usd(cost)}</b></button></section><section data-k="${rest ? 'house' : 'bombs'}"><h2>${rest ? 'House' : 'Strikes'}${pot}</h2><div class="shop">${rest ? house() : bombs()}</div></section></div>`;
+  return `<div><section><h2>Guns</h2><div class="shop">${guns}</div><button class="wide" data-a="up" ${full || m.cash < cost ? 'disabled' : ''}><span>Upgrade ${GUNS[m.gun].name}</span><b>${full ? 'Full' : usd(cost)}</b></button></section><section><h2><span class="tabs">${tab('house', 'House')}${tab('strikes', 'Strikes')}</span>${pot}</h2><div class="shop" data-k="${at}">${at === 'house' ? house() : bombs()}</div></section></div>`;
 }
 function draw() { const play = app.at === 'play'; $('menu').hidden = play; $('game').hidden = !play; patch($('top'), top()); if (play) { patch($('hud'), hud()); patch($('side'), side()); } else patch($('menu'), menu()); }
 function follow() { // names above your friends

@@ -110,9 +110,9 @@ export class Sim {
   buy(m, gun) { const g = GUNS[gun]; if (!g || m.gun === gun || m.cash < g.cost) return false; m.cash -= g.cost; m.gun = gun; m.level = 0; m.aim = null; this.say('bought', { m }); return true; }
   upCost(m) { return Math.round((250 + GUNS[m.gun].cost * 0.5) * (1 + m.level * 1.1) / 50) * 50; }
   upgrade(m) { const c = this.upCost(m); if (m.level > 4 || m.cash < c) return false; m.cash -= c; m.level++; this.say('bought', { m }); return true; }
-  get building() { return this.rest > 0 && !this.over; } // the house is worked on between waves
+  get building() { return !this.over; } // any time, as long as the pot can pay
   build(k) {
-    if (!this.building || !Object.hasOwn(WORKS, k)) return false; const l = this.works[k]; if (l > 2 || this.pot < workCost(k, l)) return false; this.pot -= workCost(k, l); this.works[k]++; if (k === 'windows') for (const w of this.ways) w.boards = w.boards.map((b) => (b > 0 ? Math.max(b, this.plank) : 0)); if (k === 'walls') for (const w of this.ways) w.wall = WALL_HP[l + 1]; if (k === 'mines') this.lay(); this.rest = Math.max(this.rest, 8); this.say('built', { k }); return true;
+    if (!this.building || !Object.hasOwn(WORKS, k)) return false; const l = this.works[k]; if (l > 2 || this.pot < workCost(k, l)) return false; this.pot -= workCost(k, l); this.works[k]++; if (k === 'windows') for (const w of this.ways) w.boards = w.boards.map((b) => (b > 0 ? Math.max(b, this.plank) : 0)); if (k === 'walls') for (const w of this.ways) w.wall = WALL_HP[l + 1]; if (k === 'mines') this.lay(); if (this.rest > 0) this.rest = Math.max(this.rest, 8); this.say('built', { k }); return true;
   }
   lay() { this.mines = []; for (let i = 0; i < this.works.mines * 5; i++) for (let q = 0; q < 12; q++) { const a = rnd(TAU), d = rnd(11.5, 17), x = Math.cos(a) * d, z = Math.sin(a) * d; if (this.nav.dist(this.hx + x, this.hz + z) < 40 && this.mines.every((m) => Math.hypot(m.x - x, m.z - z) > 2)) { this.mines.push({ x, z }); break; } } }
   traps(dt) {

@@ -18,7 +18,6 @@ export class Mirror {
     Object.assign(this, { remote: true, hx: home.x, hz: home.z, floor, zombies: [], events: [], ways: WAYS.map((w) => ({ ...w, boards: Array(BOARDS).fill(26), wall: 0 })), works: Object.fromEntries(WS.map((k) => [k, 0])), circles: [], turrets: [], shells: [], fires: [], mines: [], wave: 0, rest: 1, pot: 0, kills: 0, over: false, left: 0, t: 0, clock: null, at: 0, late: [], shots: [], byId: new Map() });
     this.men = Object.keys(CLASSES).map((k, i) => { const c = CLASSES[k]; return { k, i, ...c, x: 0, z: 0, tx: 0, tz: 0, hp: c.hp, max: c.hp, gun: 'pistol', level: 0, cash: 0, cd: [0, 0, 0], buff: {}, down: 0, bot: true, walk: 0, fix: -1, kick: 0, face: 0, kills: 0, path: [] }; }); this.you = null;
   }
-  get building() { return this.rest > 0 && !this.over; }
   say(type, o) { this.events.push({ type, ...o }); }
   take(s, list) { // a snapshot from the host
     if (s.t < this.at - 2) return; this.at = s.t; if (this.clock === null) this.clock = s.t - 0.15; this.shots.push(s); if (this.shots.length > 40) this.shots.shift(); for (const e of list || []) this.late.push(e); const raw = atob(s.z), b = new DataView(new ArrayBuffer(raw.length)); for (let i = 0; i < raw.length; i++) b.setUint8(i, raw.charCodeAt(i)); const seen = new Set();
