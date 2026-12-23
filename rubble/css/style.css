@@ -56,6 +56,7 @@ header .money { margin-left: auto; font-size: 38px; color: var(--gold); font-var
 .bill h2 { font-size: 40px; }
 .bill dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; font-variant-numeric: tabular-nums; }
 .bill dt { color: var(--soft); } .bill dd { margin: 0; font-weight: 700; text-align: right; } .bill .miss { color: var(--dim); font-weight: 500; }
+.sumup { color: var(--gold); font-size: 50px !important; font-variant-numeric: tabular-nums; }
 .sum { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--line); padding-top: 10px; }
 .sum .big { font-size: 38px; color: var(--gold); }
 .tip { background: #3a3220; color: #ffe2a6; border-radius: 8px; padding: 10px 13px; }

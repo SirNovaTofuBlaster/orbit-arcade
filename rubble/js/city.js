@@ -5,7 +5,7 @@ export function rng(seed) { let a = seed >>> 0; return (lo = 1, hi) => { a = (a 
 // strength: how much blast a cell takes. value: money per cell. style: which facade the shader draws
 export const MATS = {
   house: { strength: 0.42, value: 30, mass: 0.6, style: 0 }, brick: { strength: 0.85, value: 45, mass: 1, style: 1 }, concrete: { strength: 1.35, value: 60, mass: 1.3, style: 2 }, glass: { strength: 1.15, value: 95, mass: 1.1, style: 3 },
-  shed: { strength: 0.6, value: 40, mass: 0.7, style: 4 }, tank: { strength: 0.7, value: 60, mass: 0.7, style: 5 }, gold: { strength: 1.2, value: 60, mass: 1.2, style: 6 }, plain: { strength: 0.5, value: 5, mass: 0.4, style: 7 },
+  shed: { strength: 0.6, value: 40, mass: 0.7, style: 4 }, tank: { strength: 0.7, value: 60, mass: 0.7, style: 5 }, gold: { strength: 1.2, value: 60, mass: 1.2, style: 6 }, plain: { strength: 0.5, value: 5, mass: 0.4, style: 7 }, roadx: { strength: 1.3, value: 70, mass: 1.3, style: 8 }, roadz: { strength: 1.3, value: 70, mass: 1.3, style: 9 }, steel: { strength: 1, value: 40, mass: 0.8, style: 7 },
 };
 const MAT = Object.keys(MATS);
 export const JACKPOTS = {
@@ -29,20 +29,21 @@ export const THEMES = {
 };
 
 export function makeCity(seed, o = {}) {
-  const blocks = o.blocks || 17, keys = Object.keys(THEMES), kind = o.theme || keys[Math.abs(Math.imul(seed, 2654435761) >> 8) % keys.length], th = THEMES[kind], pal = { ...PAL, ...th.pal };
+  const blocks = o.blocks || 34, keys = Object.keys(THEMES), kind = o.theme || keys[Math.abs(Math.imul(seed, 2654435761) >> 8) % keys.length], th = THEMES[kind], pal = { ...PAL, ...th.pal };
   const r = rng(seed), pick = (a) => a[Math.floor(r(a.length))], B = 21, xs = [], edges = []; let at = 0;
   for (let i = 0; i <= blocks; i++) { const w = i % 4 === 2 ? 8.5 : 5; edges.push([at, w]); at += w; if (i < blocks) { xs.push(at); at += B; } }
   const size = at, half = size / 2, lot = xs.map((x) => x - half), roads = edges.map(([x, w]) => [x - half + w / 2, w]);
   // a winding river, kept off the very middle
-  const ra = th.water === 'bay' ? 0 : r(-0.35, 0.35), side = r() < 0.5 ? -1 : 1, bay = th.water === 'bay', ro = side * (bay ? 0.52 : r(0.2, 0.34)) * size, rw = bay ? size * 0.42 : r(11, 15), rp = r(6), flip = r() < 0.5;
+  const ra = th.water === 'bay' ? 0 : r(-0.35, 0.35), side = r() < 0.5 ? -1 : 1, bay = th.water === 'bay', ro = side * (bay ? 0.52 : r(0.2, 0.34)) * size, rw = bay ? size * 0.42 : r(17, 26), rp = r(6), flip = r() < 0.5;
   const riverAt = (u) => ro + u * ra + Math.sin(u * 0.028 + rp) * 11, river = (x, z) => { if (th.water === 'none') return 99; const [u, v] = flip ? [z, x] : [x, z]; return 1 + (Math.abs(v - riverAt(u)) - rw / 2) / 6; }; // under 1 is water
   const turn = r(6.28), away = th.centres > 1 ? 0.24 * size : bay ? 0.08 * size : r(0.1) * size, mids = Array.from({ length: th.centres }, (_, i) => (bay ? (flip ? [-side * away, r(-0.12, 0.12) * size] : [r(-0.12, 0.12) * size, -side * away]) : [Math.cos(turn + i * Math.PI) * away, Math.sin(turn + i * Math.PI) * away])), corner = Math.floor(r(4)), ind = [[-1, -1], [1, -1], [1, 1], [-1, 1]][corner];
+  const core = half * 0.7, towns = Array.from({ length: 3 }, () => { const a = r(6.28), d = r(0.55, 0.85) * half; return [Math.cos(a) * d, Math.sin(a) * d, r(0.28, 0.5)]; }); // smaller centres out in the suburbs
   const C = { x: [], y: [], z: [], hx: [], hy: [], hz: [], b: [], mat: [], shape: [], col: [], g: [] }, buildings = [], props = [], parks = [], pads = [], spots = [];
   const cell = (b, x, y, z, hx, hy, hz, mat, col, shape, g) => { C.x.push(x); C.y.push(y); C.z.push(z); C.hx.push(hx); C.hy.push(hy); C.hz.push(hz); C.b.push(b); C.mat.push(MAT.indexOf(mat)); C.shape.push(shape); C.col.push(...col); C.g.push(g); return C.x.length - 1; };
   const jitter = (c, k = 0.08) => c.map((v) => Math.max(0, v * (1 + r(-k, k))));
   // has(i, j, k) says which cells exist, so towers can step in and blocks can have courtyards
   function building(x, z, w, d, ny, ch, mat, o = {}) {
-    const cs = o.cs || 2.9, nx = Math.max(1, Math.round(w / cs)), nz = Math.max(1, Math.round(d / cs)), hx = w / nx / 2, hz = d / nz / 2, id = buildings.length, grid = new Int32Array(nx * ny * nz).fill(-1), col = o.col ? hex(o.col) : hex(pick(pal[mat] || pal.concrete)), first = C.x.length;
+    const cs = o.cs || 2.9, nx = o.nx || Math.max(1, Math.round(w / cs)), nz = o.nz || Math.max(1, Math.round(d / cs)), hx = w / nx / 2, hz = d / nz / 2, id = buildings.length, grid = new Int32Array(nx * ny * nz).fill(-1), col = o.col ? hex(o.col) : hex(pick(pal[mat] || pal.concrete)), first = C.x.length;
     const b = { id, x, z, w, d, nx, ny, nz, hx, hy: ch / 2, hz, grid, first, count: 0, h: ny * ch, mat, jackpot: o.jackpot || null, extras: [], base: o.y || 0 };
     for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { if (o.has && !o.has(i, j, k, nx, ny, nz)) continue; grid[i + nx * (k + nz * j)] = cell(id, x - w / 2 + (2 * i + 1) * hx, b.base + (j + 0.5) * ch, z - d / 2 + (2 * k + 1) * hz, hx, ch / 2, hz, o.tint ? o.tint(j, ny) || mat : mat, jitter(col, 0.03), o.shape || 0, i + nx * (k + nz * j)); }
     b.count = C.x.length - first; buildings.push(b); return b;
@@ -54,12 +55,12 @@ export function makeCity(seed, o = {}) {
   const tree = (x, z, s = 1) => { if (river(x, z) > 1.15) props.push({ kind: 'tree', x, z, s: s * r(0.75, 1.35), a: r(6.28), col: r() }); };
   const free = (x, z, w, d) => [[0, 0], [w / 2, d / 2], [-w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]].every(([i, j]) => river(x + i, z + j) > 1.28);
 
-  const plan = []; for (let i = 0; i < blocks; i++) for (let j = 0; j < blocks; j++) { const x = lot[i] + B / 2, z = lot[j] + B / 2; plan.push({ i, j, x, z, d: Math.min(...mids.map(([a, b]) => Math.hypot(x - a, z - b))) / half, ind: x * ind[0] > half * th.ind && z * ind[1] > half * th.ind, wet: river(x, z) < 2.1, shore: bay && river(x, z) > 1.6 && river(x, z) < 5.2 }); }
+  const plan = []; for (let i = 0; i < blocks; i++) for (let j = 0; j < blocks; j++) { const x = lot[i] + B / 2, z = lot[j] + B / 2; plan.push({ i, j, x, z, d: Math.min(...mids.map(([a, b]) => Math.hypot(x - a, z - b) / core), ...towns.map(([a, b, s]) => 0.03 + Math.hypot(x - a, z - b) / (core * s))), ind: x * ind[0] > half * th.ind && z * ind[1] > half * th.ind, wet: river(x, z) < 2.1, shore: bay && river(x, z) > 1.6 && river(x, z) < 5.2 }); }
   const dry = plan.filter((p) => river(p.x, p.z) > 3), taken = new Set(), choose = (f) => { const l = dry.filter((p) => !taken.has(p) && f(p)); const p = l.length ? pick(l) : pick(dry.filter((q) => !taken.has(q))); taken.add(p); return p; };
-  for (const p of [choose((q) => q.d > 0.12 && q.d < 0.4), choose((q) => q.d > 0.35), choose((q) => q.d > 0.5 && !q.ind)]) p.use = 'park';
-  for (const u of th.more) { const far = u === 'cooling' || u === 'tanks'; choose((q) => (far ? q.d > 0.4 || q.ind : u === 'pyramid' || u === 'tv' || u === 'plaza' ? q.d < 0.6 : q.d > 0.1 && q.d < 0.85 && !q.ind)).use = u; }
+  for (let i = 0; i < 3; i++) for (const p of [choose((q) => q.d > 0.12 && q.d < 0.4), choose((q) => q.d > 0.35), choose((q) => q.d > 0.5 && !q.ind)]) p.use = 'park';
+  for (const u of [...th.more, ...th.more]) { const far = u === 'cooling' || u === 'tanks'; choose((q) => (far ? q.d > 0.4 || q.ind : u === 'pyramid' || u === 'tv' || u === 'plaza' ? q.d < 0.6 : q.d > 0.1 && q.d < 0.85 && !q.ind)).use = u; }
   choose((q) => q.d > 0.3 && q.d < 0.7 && !q.ind).use = 'stadium'; choose((q) => q.d < 0.45).use = 'church';
-  const mix = Object.keys(JACKPOTS); for (let i = mix.length - 1; i > 0; i--) { const j = Math.floor(r(i + 1)); [mix[i], mix[j]] = [mix[j], mix[i]]; } const kinds = mix.slice(0, o.spots || 4); for (const k of kinds) choose((q) => (['bank', 'casino', 'mint', 'museum'].includes(k) ? q.d < 0.5 : q.d > 0.25 && q.d < 1.05)).use = k;
+  const all = Object.keys(JACKPOTS), mix = [...all]; for (let i = mix.length - 1; i > 0; i--) { const j = Math.floor(r(i + 1)); [mix[i], mix[j]] = [mix[j], mix[i]]; } const kinds = Array.from({ length: o.spots || 8 }, (_, i) => mix[i % mix.length]); for (const k of kinds) choose((q) => (['bank', 'casino', 'mint', 'museum'].includes(k) ? q.d < 0.7 : q.d > 0.25 && q.d < 1.6)).use = k;
 
   for (const p of plan) {
     const { x, z } = p, e = B - 2.4, use = p.use;
@@ -95,11 +96,37 @@ export function makeCity(seed, o = {}) {
       continue;
     }
     // suburbs: two rows of houses with gardens
+    const mix = r(), clear = free(x, z, 19, 19);
+    if (mix < 0.07) { parks.push([x, z, B]); for (let q = 0; q < 34 * Math.min(1, th.leafy); q++) tree(x + r(-9.4, 9.4), z + r(-9.4, 9.4), 1.1); continue; }
+    if (mix < 0.13 && clear) { pads.push([x, z, B, 'yard']); for (const i of [-1, 0, 1]) vents(building(x + i * 6.2, z - 5, 5.8, 7, 1 + Math.floor(r(2)), 2.5, 'brick', { cs: 3 }), 2); for (let i = -5; i <= 5; i++) for (const k of [3.6, 7.6]) if (r() < 0.6) props.push({ kind: 'car', x: x + i * 1.7, z: z + k, a: r() < 0.5 ? 0 : Math.PI, s: 0.95, col: r() }); continue; }
+    if (mix < 0.17 && clear) { parks.push([x, z, B]); vents(building(x - 3, z - 5, 13, 5, 2, 2.4, 'brick', { cs: 2.7 }), 3); building(x - 7, z + 3, 5, 11, 2, 2.4, 'brick', { cs: 2.7 }); for (let q = 0; q < 9 * th.leafy; q++) tree(x + r(0, 9), z + r(1, 9), 1); continue; }
+    if (mix < 0.24 && clear) { parks.push([x, z, B]); for (const i of [-1, 1]) for (const k of [-1, 1]) vents(building(x + i * 5, z + k * 5, 6, 6, 3 + Math.floor(r(3)), 2.3, r() < 0.5 ? 'concrete' : 'brick', { cs: 3 }), 2); for (let q = 0; q < 8 * th.leafy; q++) tree(x + r(-9, 9), z + r(-1, 1), 0.9); continue; }
+    if (mix < 0.33) { parks.push([x, z, B]); for (const i of [-1, 1]) for (const k of [-1, 1]) { const w = r(4.6, 6), d = r(4.6, 6), ox = x + i * 5 + r(-0.6, 0.6), oz = z + k * 5 + r(-0.6, 0.6); if (!free(ox, oz, w, d)) continue; const b = building(ox, oz, w, d, 2, 1.8, 'house', { cs: 2.4 }); extra(b, top(b, 0, 0), ox, b.h + 1, oz, w / 2 + 0.25, 1, d / 2 + 0.25, hex(pick(pal.roof)), 2); for (let q = 0; q < 4 * th.leafy; q++) tree(ox + r(-4.5, 4.5), oz + k * 3.8, 0.9); } continue; }
     parks.push([x, z, B]); for (let i = 0; i < 4; i++) for (const k of [-1, 1]) { const ox = x + (i - 1.5) * 5.1 + r(-0.3, 0.3), oz = z + k * 5.6 + r(-0.6, 0.6), w = r(3.2, 4), d = r(4, 5); if (!free(ox, oz, w, d)) continue; const fl = r() < 0.4 ? 2 : 1, b = building(ox, oz, w, d, fl, 1.75, 'house', { cs: 2.2 }); extra(b, top(b, 0, 0), ox, b.h + 0.8, oz, w / 2 + 0.25, 0.8, d / 2 + 0.25, hex(pick(pal.roof)), 2); if (r() < 0.8 * th.leafy) tree(ox + r(-2.4, 2.4), z + r(-1.6, 1.6)); if (r() < 0.5 * th.leafy) tree(ox + 2.5, oz + k * 2.4, 0.7); }
   }
+  // wherever a street meets the river it gets a bridge. Streets that would run along the water just stop at the bank
+  const spans = []; if (!bay && th.water !== 'none') for (const v of [0, 1]) for (const [c, w] of roads) {
+    let from = null; for (let u = -half; u <= half; u += 0.5) {
+      const wet = [-w / 2, 0, w / 2].some((e) => (v ? river(c + e, u) : river(u, c + e)) < 1.12); if (wet && from === null) from = u; if ((!wet || u >= half) && from !== null) { const a = from - 1.5, b = u + 1.5, L = b - a, m = (a + b) / 2; from = null; if (L > rw * 2.1 || L < 6 || a < -half + 1 || b > half - 1) continue; const box = v ? [c - w / 2, a, c + w / 2, b] : [a, c - w / 2, b, c + w / 2]; if (spans.some((q) => q[0] < box[2] + 4 && q[2] > box[0] - 4 && q[1] < box[3] + 4 && q[3] > box[1] - 4)) continue; spans.push(box); bridge(v, c, w, m, L); }
+    }
+  }
+  function bridge(v, c, w, m, L) {
+    const n = Math.max(3, Math.round(L / 2.6)), grand = w > 6, nz = grand ? 5 : 3, kind = grand ? 'cable' : pick(['arch', 'arch', 'truss', 'rail']), paint = hex(grand ? pick(['#b8432f', '#5f7f8c', '#c9c4b8']) : pick(['#5e6b70', '#6f7f6a', '#a24a38', '#8f8a80'])), lane = v ? 'roadz' : 'roadx';
+    // 0: piers standing in the water, 1: the deck
+    const b = building(v ? c : m, v ? m : c, v ? w + 0.6 : L, v ? L : w + 0.6, 2, 1, 'steel', { y: -0.35, col: '#a7a296', nx: v ? nz : n, nz: v ? n : nz, has: (i, j2, k) => { const q = v ? k : i; return j2 === 1 || q % 4 === 1 || q === 0 || q === n - 1; }, tint: (j2) => (j2 === 1 ? lane : null) }), deck = (q, e) => b.grid[v ? e + nz * (q + n) : q + n * (e + nz)], half2 = L / 2; b.bridge = true;
+    // t: along the bridge from -1 to 1. Everything above the road hangs on the piece of deck below it, so it falls with it
+    const put = (t, e, y, len, h, thick, across = 0) => { const q = Math.max(0, Math.min(n - 1, Math.floor((t + 1) / 2 * n))), u = m + t * half2, o = c + e * (w / 2 + 0.12), at = deck(q, e < 0 ? 0 : e > 0 ? nz - 1 : nz >> 1); extra(b, at, v ? o : u, y, v ? u : o, v ? thick + across : len, h, v ? len : thick + across, paint, 0, 'steel'); };
+    const height = { rail: () => 0, truss: (t) => (Math.abs(t) < 0.86 ? 2.1 : 0), arch: (t) => 3.6 * Math.max(0, 1 - (t / 0.92) ** 2), cable: (t) => { const k = Math.abs(t); return k > 0.55 ? 6.4 * Math.max(0, 1 - (k - 0.55) / 0.42) ** 1.25 : 1.1 + 5.3 * (k / 0.55) ** 2; } }[kind], top0 = 0.65;
+    for (const e of [-1, 1]) {
+      const cut = height(0) ? (kind === 'cable' ? 5 : 4) : 2, parts = n * cut, step = L / parts; for (let i = 0; i < parts; i++) { const t = -1 + (i + 0.5) / parts * 2, a = height(t - 1 / parts), z = height(t + 1 / parts), h = (a + z) / 2; put(t, e, top0 + 0.5, step / 2, 0.07, 0.07); if (i % cut === 0) put(t, e, top0 + 0.25, 0.07, 0.25, 0.07); if (h < 0.15) continue; put(t, e, top0 + h, step / 2, Math.abs(z - a) / 2 + (kind === 'cable' ? 0.07 : 0.16), kind === 'cable' ? 0.08 : 0.16); if (i % cut === 0 || (kind === 'cable' && i % 5 === 3)) put(t, e, top0 + h / 2, kind === 'cable' ? 0.045 : 0.09, h / 2, kind === 'cable' ? 0.045 : 0.09); }
+      if (kind === 'cable') for (const t of [-0.55, 0.55]) put(t, e, top0 + 3.5, 0.42, 3.5, 0.34);
+    }
+    if (kind === 'cable') for (const t of [-0.55, 0.55]) for (const y of [3.4, 6.5]) put(t, 0, top0 + y, 0.26, 0.26, w / 2);
+    for (const s of [-1, 1]) { const far = m + s * (half2 + 1.1); extra(b, deck(s < 0 ? 0 : n - 1, 1), v ? c : far, 0.32, v ? far : c, v ? w / 2 : 1.1, 0.33, v ? 1.1 : w / 2, hex('#4b4a4b'), v ? (s < 0 ? 6 : 7) : s < 0 ? 4 : 5, lane); }
+  }
   // parked cars and street trees. Nobody's home: the whole place has been evacuated
-  for (const [rx, w] of roads) for (let q = -half + 4; q < half - 4; q += 3.1) for (const s of [-1, 1]) for (const v of [0, 1]) { const off = rx + s * (w / 2 - 0.75), x = v ? off : q, z = v ? q : off, o = v ? z : x; if (roads.some(([c, cw]) => Math.abs(o - c) < cw / 2 + 1.6) || river(x, z) < 1.25) continue; if (r() < 0.27) props.push({ kind: 'car', x, z, a: (v ? 0 : Math.PI / 2) + (s > 0 ? Math.PI : 0), s: r(0.92, 1.1), col: r() }); }
+  for (const [rx, w] of roads) for (let q = -half + 4; q < half - 4; q += 3.1) for (const s of [-1, 1]) for (const v of [0, 1]) { const off = rx + s * (w / 2 - 0.75), x = v ? off : q, z = v ? q : off, o = v ? z : x; if (roads.some(([c, cw]) => Math.abs(o - c) < cw / 2 + 1.6) || river(x, z) < 1.25) continue; if (r() < 0.13) props.push({ kind: 'car', x, z, a: (v ? 0 : Math.PI / 2) + (s > 0 ? Math.PI : 0), s: r(0.92, 1.1), col: r() }); }
   const sea = (x, z) => bay && side * (flip ? x : z) > side * ro - rw / 2 - 14; for (let q = 0; q < 700 * th.leafy; q++) { const a = r(6.28), d = half + 4 + r() * r() * 130, x = Math.cos(a) * d * 1.1, z = Math.sin(a) * d * 1.1; if (Math.max(Math.abs(x), Math.abs(z)) > half + 3 && !sea(x, z)) props.push({ kind: 'tree', x, z, s: 1.4 * r(0.75, 1.35), a: r(6.28), col: r() }); }
   const n = C.x.length, F = (k) => Float32Array.from(C[k]);
-  const time = pick(th.times); return { kind, theme: th, time, bay: bay ? { flip, side, ro, rp, shore: rw / 2 } : null, dryAll: th.water === 'none', seed, size, half, block: B, lot, roads, river, riverAt, rw, flip, parks, pads, spots, props, buildings, n, x: F('x'), y: F('y'), z: F('z'), hx: F('hx'), hy: F('hy'), hz: F('hz'), b: Int32Array.from(C.b), mat: Uint8Array.from(C.mat), shape: Uint8Array.from(C.shape), g: Int32Array.from(C.g), col: Float32Array.from(C.col), MAT };
+  const time = pick(th.times); return { kind, theme: th, time, spans, bay: bay ? { flip, side, ro, rp, shore: rw / 2 } : null, dryAll: th.water === 'none', seed, size, half, block: B, lot, roads, river, riverAt, rw, flip, parks, pads, spots, props, buildings, n, x: F('x'), y: F('y'), z: F('z'), hx: F('hx'), hy: F('hy'), hz: F('hz'), b: Int32Array.from(C.b), mat: Uint8Array.from(C.mat), shape: Uint8Array.from(C.shape), g: Int32Array.from(C.g), col: Float32Array.from(C.col), MAT };
 }
