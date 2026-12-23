@@ -16,6 +16,11 @@ for (const theme of Object.keys(THEMES)) for (const seed of [11, 12]) {
   w.twist = { x: 60, z: 60, r: 20, t: 5, power: 1 }; assert(run(w, 25) !== null, 'tornado never ends'); w.erase(0, 4, 0, 90); assert(run(w, 25) !== null); w.openHole(0, 0, 190, 8); assert(run(w, 30) !== null, 'black hole never ends'); assert(w.money < 2e6);
 }
 
+// a crater beside the river fills from it; one far away stays dry
+for (const [r, off, wetHere] of [[12, 14, true], [30, 28, true], [12, 70, false]]) {
+  const c = makeCity(6, { theme: 'metro' }), w = new World(c); const at = (v) => (c.flip ? [v, 0] : [0, v]); let v = -c.half; while (c.river(...at(v)) >= 1) v += 0.5; v -= off; w.crater(...at(v), r); for (let i = 0; i < 60 * 60; i++) { w.step(1 / 60); w.events.length = 0; } const i = w.ri(...at(v)); assert.equal(w.flood.h[i] > 1, wetHere, `crater ${r} at ${off}`); assert(w.gnd[i] + w.flood.h[i] < 0.3, 'water stands above the ground'); for (const h of w.flood.h) assert(Number.isFinite(h) && h < 40);
+}
+
 // the worst player alive: misses everything, buys everything as soon as possible, spends every last dollar
 const s = K.fresh(); let n = 0; while (LIST.some((q) => !s.have[q.id]) && n < 5000) { const p = K.payout(s, { smashed: 0, jackpots: 0, down: 0, of: 2000 }); assert(p.earned > 0); K.bank(s, p); n++; for (const id of ['cover', 'map', 'domino']) K.buyPerk(s, id); for (const q of LIST) K.research(s, q.id); assert(s.money >= 0); }
 assert(LIST.every((q) => s.have[q.id]), 'stuck'); const top = K.tidy(JSON.parse(JSON.stringify(s))); assert.deepEqual(top, s); assert.deepEqual(K.tidy({ money: 'x', have: { nope: [9] }, key: 'blackhole' }), K.fresh()); assert.deepEqual(K.tidy(null), K.fresh());
