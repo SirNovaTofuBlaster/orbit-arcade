@@ -1,7 +1,7 @@
 // Who's in, who plays what, and passing messages between browsers.
 import { hostRoom, joinRoom } from '../../shared/net.js';
 import { CLASSES } from './sim.js';
-const PREFIX = 'boarded-v3-', KEYS = Object.keys(CLASSES), code5 = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(5))].map((b) => A[b % A.length]).join(''); };
+const PREFIX = 'boarded-v4-', KEYS = Object.keys(CLASSES), code5 = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(5))].map((b) => A[b % A.length]).join(''); };
 export const clean = (n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Player';
 export class Room {
   constructor(o) { Object.assign(this, o, { host: false, net: null, me: null, s: null, conns: new Map(), tokens: {} }); }

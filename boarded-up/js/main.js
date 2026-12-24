@@ -29,7 +29,7 @@ function begin() {
   const n = 1 + Math.floor(Math.random() * 1e9), humans = online() ? room.s.players.filter((p) => p.on).map((p) => p.k) : [app.k], team = crew(humans); out = []; strikes = []; owed.clear(); if (online()) { room.team = team; room.phase('play'); room.net.broadcast({ t: 'start', seed: n, team, strikes: [] }); }
   build(n, () => { sim = new Sim({ home: z.g.city.home, block: z.block, floor: z.floor, humans, team }); if (LITE()) sim.most = 240; sim.you = sim.men.find((m) => m.k === (online() ? room.who(room.me).k : app.k)); z.attach(sim); });
 }
-function follower(m) { build(m.seed, () => { sim = new Mirror(z.g.city.home, z.floor, m.team); sim.few = LITE(); sim.you = sim.men.find((q) => q.k === room.who(room.me)?.k); z.attach(sim); const old = m.strikes.slice(-14); for (const [k, x, y] of old) z.g.fire(k, x, y, 0, { size: 1, power: 1, extra: 0 }); if (old.length) z.run(5); }); }
+function follower(m) { build(m.seed, () => { sim = new Mirror(z.g.city.home, z.floor, m.team); sim.few = LITE(); sim.you = sim.men.find((q) => q.k === room.who(room.me)?.k); z.attach(sim); const old = m.strikes.slice(-14); for (const q of old) z.past(...q); if (old.length) z.run(5); }); }
 function quit(why = '') { room?.leave(); room = null; sim = null; app.at = 'menu'; app.error = why; app.busy = ''; app.strike = null; z?.pause(); draw(); }
 function makeRoom() {
   const r = new Room({ local: LOCAL, token }); r.onRoom = () => { if (r !== room) return; if (r.s.phase === 'lobby' && app.at !== 'lobby') { app.at = 'lobby'; sim = null; z?.pause(); } const me = r.who(r.me); if (me) app.k = me.k; draw(); }; r.onEnd = (why) => r === room && quit(why);
@@ -47,14 +47,14 @@ async function net(how) {
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 function act(m, a) {
   if (a.t === 'move') { if (num(a.x) && num(a.z)) sim.move(m, a.x, a.z); } else if (a.t === 'skill') { if ([0, 1, 2].includes(a.i)) sim.skill(m, a.i); } else if (a.t === 'buy') { if (Object.hasOwn(GUNS, a.k)) sim.buy(m, a.k); } else if (a.t === 'up') sim.upgrade(m); else if (a.t === 'build') sim.build(a.k); else if (a.t === 'send') { if (sim.rest > 0 || sim.queue.length < 900) sim.send(); }
-  else if (a.t === 'strike' && num(a.x) && num(a.z)) { const L = z.g.city.half, c = (v) => Math.max(-L, Math.min(L, v)); sim.strike(a.k, c(a.x), c(a.z)); }
+  else if (a.t === 'strike' && num(a.x) && num(a.z)) { const L = z.g.city.half, c = (v) => Math.max(-L, Math.min(L, v)); sim.strike(a.k, c(a.x), c(a.z), num(a.a) ? a.a : 0); }
 }
 function go(a) { if (!sim || sim.over) return; if (sim.remote) { room.net.send(a); if (a.t === 'move') { const m = mine(); m.tx = Math.max(-5.75, Math.min(5.75, a.x)); m.tz = Math.max(-4.25, Math.min(4.25, a.z)); } } else act(mine(), a); }
 
 // ---------- what happened ----------
 function say(text, bad) { app.news.push({ text, bad, until: Date.now() + 4200 }); }
 function heard(e, s) {
-  if (online() && boss()) { const o = slim(e, s); o.t = Math.round(s.t * 100) / 100; out.push(o); if (e.type === 'strike') strikes.push([e.k, e.x, e.z]); }
+  if (online() && boss()) { const o = slim(e, s); o.t = Math.round(s.t * 100) / 100; out.push(o); if (e.type === 'strike') strikes.push([e.k, e.x, e.z, e.a]); }
   if (e.type === 'clear') { say(`Wave ${e.n} cleared  +${usd(e.bonus)}`); if (e.n > app.best) write('bu-best', app.best = e.n); } else if (e.type === 'down') say(`${named(e.m.k) || e.m.name} is down`, true); else if (e.type === 'strike' && online()) say(STRIKES[e.k].name); else if (e.type === 'built') say(`${WORKS[e.k].name} built`); else if (e.type === 'ramp') say('Zombies are climbing the bodies', true); else if (e.type === 'wave' && e.n === RAMP_WAVE) say('High piles of bodies can now be climbed', true); else if (e.type === 'over') draw();
 }
 // a timer that keeps going when the tab is in the background, so the host switching tabs doesn't freeze everyone
@@ -80,7 +80,7 @@ view.addEventListener('pointermove', (e) => { if (!sim) return; const touch = e.
 view.addEventListener('pointerup', (e) => { const p = held.get(e.pointerId); held.delete(e.pointerId); grip = null; if (!p || p.far || p.b !== 0 || !sim) return; if (app.strike) { if (e.pointerType !== 'touch') { z.sightTo(...z.at(e.clientX, e.clientY)); fire(); } return; } const [x, y] = z.at(e.clientX, e.clientY); go({ t: 'move', x: x - sim.hx, z: y - sim.hz }); app.moved = true; draw(); });
 view.addEventListener('pointercancel', (e) => { held.delete(e.pointerId); grip = null; }); view.addEventListener('contextmenu', (e) => e.preventDefault());
 view.addEventListener('wheel', (e) => { e.preventDefault(); z?.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.004)); }, { passive: false });
-function fire() { const t = z?.target(); if (!t || !app.strike) return; go({ t: 'strike', k: app.strike, x: t[0], z: t[1] }); lay(null); }
+function fire() { const t = z?.target(); if (!t || !app.strike) return; go({ t: 'strike', k: app.strike, x: t[0], z: t[1], a: t[2] }); lay(null); }
 function lay(k) { app.strike = k; z?.aim(k); view.classList.toggle('aim', !!k); draw(); }
 const down = new Set(), WALK = { w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] };
 addEventListener('keydown', (e) => {
