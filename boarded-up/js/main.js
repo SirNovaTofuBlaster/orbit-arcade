@@ -29,7 +29,7 @@ function build(n, then) { // let the message paint before the heavy work
 }
 function begin() {
   const n = 1 + Math.floor(Math.random() * 1e9), humans = online() ? room.s.players.filter((p) => p.on).map((p) => p.k) : [app.k], team = crew(humans); out = []; strikes = []; owed.clear(); if (online()) { room.team = team; room.phase('play'); room.net.broadcast({ t: 'start', seed: n, team, strikes: [] }); }
-  build(n, () => { sim = new Sim({ home: z.g.city.home, block: z.block, floor: z.floor, humans, team }); if (LITE()) sim.most = 240; else if (ULTRA() && !online()) sim.most = 1000; sim.you = sim.men.find((m) => m.k === (online() ? room.who(room.me).k : app.k)); z.attach(sim); });
+  build(n, () => { sim = new Sim({ home: z.g.city.home, block: z.block, floor: z.floor, humans, team }); if (LITE()) sim.most = 240; else if (ULTRA() && !online()) sim.most = 1500; sim.you = sim.men.find((m) => m.k === (online() ? room.who(room.me).k : app.k)); z.attach(sim); });
 }
 function follower(m) { build(m.seed, () => { sim = new Mirror(z.g.city.home, z.floor, m.team); sim.few = LITE(); sim.you = sim.men.find((q) => q.k === room.who(room.me)?.k); z.attach(sim); const old = m.strikes.slice(-14); for (const q of old) z.past(...q); if (old.length) z.run(5); }); }
 function quit(why = '') { room?.leave(); room = null; sim = null; app.at = 'menu'; app.error = why; app.busy = ''; app.strike = null; z?.pause(); draw(); }
