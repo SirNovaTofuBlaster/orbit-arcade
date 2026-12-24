@@ -1,0 +1,12 @@
+// Finer models for Ultra: trees made of leaves, cars with wheels and lights.
+import * as THREE from '../../shared/vendor/three-kit.js';
+import { car } from './build.js';
+import { weld, rod, tag } from './shape.js';
+const bare = (g) => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; };
+export function tree() {
+  let q = 77; const r = (a = 1, b) => { q = (q * 16807) % 2147483647; const v = q / 2147483647; return b === undefined ? v * a : a + v * (b - a); }; const wood = [rod(0, 0.55, 0, 0.13, 0.07, 1.15, '#4b3a2c', { n: 8 })], heads = [[0, 1.95, 0, 0.72]];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + r(0.6), l = r(0.45, 0.75), y = r(1.15, 1.9); heads.push([Math.cos(a) * l, y, Math.sin(a) * l, r(0.38, 0.56)]); wood.push(rod(Math.cos(a) * l * 0.4, y - 0.32, Math.sin(a) * l * 0.4, 0.045, 0.02, 0.85, '#4b3a2c', { n: 5, rz: -Math.cos(a) * 0.75, rx: Math.sin(a) * 0.75 })); }
+  const p = [], n = [], c = [], v = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3(), N = new THREE.Vector3(); for (let i = 0; i < 900; i++) { const [hx, hy, hz, hr] = heads[Math.floor(r(heads.length))]; N.set(r(-1, 1), r(-0.75, 1), r(-1, 1)).normalize(); const k = hr * r(0.62, 1.05), x = hx + N.x * k, y = hy + N.y * k * 0.85, z = hz + N.z * k, s = r(0.07, 0.125); u.set(r(-1, 1), r(-1, 1), r(-1, 1)).cross(N).normalize(); w.copy(N).cross(u).addScaledVector(N, r(-0.5, 0.5)).normalize(); const deep = 0.45 + 0.75 * Math.max(0, (y - 0.9) / 1.7) * (0.7 + 0.3 * k / hr), t = deep * r(0.72, 1.2); for (const [a, b] of [[-1, 0], [0, -0.55], [1, 0], [-1, 0], [1, 0], [0, 0.55]]) { v.set(x, y, z).addScaledVector(u, a * s).addScaledVector(w, b * s); p.push(v.x, v.y, v.z); n.push(N.x, N.y + 0.25, N.z); c.push(t, t, t * 0.86); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return THREE.mergeGeometries([bare(weld([wood]).toNonIndexed()), g]);
+}
+export function sedan() { const g = weld([car('#ffffff'), [-1, 1].map((x) => [tag(new THREE.BoxGeometry(0.2, 0.09, 0.05).translate(x * 0.32, 0.5, 1.29), '#fff6d8'), tag(new THREE.BoxGeometry(0.2, 0.08, 0.05).translate(x * 0.34, 0.52, -1.3), '#b01512')])]); return bare(g).scale(0.76, 0.8, 0.72); }
