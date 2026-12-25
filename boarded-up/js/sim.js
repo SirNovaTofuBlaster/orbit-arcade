@@ -9,21 +9,21 @@ const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random
 export const HOUSE = { w: 13, d: 10, high: 1.95 }, BOARDS = 6, BOARD_HP = PLANK;
 // ways in: where, which way is out, which wall. The last one is the front door
 export const WAYS = [[-3.6, -5, 0, -1], [3.6, -5, 0, -1], [-3.9, 5, 0, 1], [3.9, 5, 0, 1], [-6.5, -2.4, -1, 0], [-6.5, 2.4, -1, 0], [6.5, -2.4, 1, 0], [6.5, 2.4, 1, 0], [0, 5, 0, 1]].map(([x, z, nx, nz], i) => ({ x, z, nx, nz, door: i === 8, wide: i === 8 ? 1.9 : 1.8 }));
-// in order, and every one beats the one before it
+// in order, and every one beats the one before it. per: damage a second for the shop, measured half way between one target and a crowd
 export const GUNS = {
-  pistol: { name: 'Pistol', cost: 0, dmg: 15, rate: 3.2, range: 15, push: 0.6 },
-  revolver: { name: 'Revolver', cost: 300, dmg: 40, rate: 2.1, range: 16, push: 1.4, through: 1, rip: 1.4 },
-  smg: { name: 'SMG', cost: 700, dmg: 15, rate: 11, range: 14, push: 0.35, spread: 0.05, through: 1 },
-  shotgun: { name: 'Shotgun', cost: 1300, dmg: 35, rate: 1.7, range: 10.5, pellets: 9, push: 2.2, spread: 0.16, rip: 0.9 },
-  rifle: { name: 'Assault rifle', cost: 2200, dmg: 62, rate: 9, range: 18, push: 0.8, through: 2, spread: 0.02, rip: 1.7 },
-  flamer: { name: 'Flamethrower', cost: 3600, dmg: 66, rate: 12, range: 9.5, cone: 0.3 },
-  minigun: { name: 'Minigun', cost: 5500, dmg: 54, rate: 25, range: 17, push: 0.7, spread: 0.06, through: 3, rip: 1.6 },
-  launcher: { name: 'Grenade launcher', cost: 8000, dmg: 850, rate: 1.7, range: 18, blast: 2.3 },
-  tesla: { name: 'Tesla gun', cost: 12000, dmg: 330, rate: 6, range: 15, chain: 7 },
-  rocket: { name: 'Rocket launcher', cost: 18000, dmg: 1600, rate: 1.55, range: 20, blast: 2.7 },
-  plasma: { name: 'Plasma rifle', cost: 27000, dmg: 440, rate: 8, range: 19, bolt: 2.3, push: 1.2 },
-  railgun: { name: 'Railgun', cost: 38000, dmg: 2600, rate: 2.2, range: 26, wide: 0.4, through: 99, push: 4, rip: 3 },
-  hole: { name: 'Black hole gun', cost: 52000, dmg: 5200, rate: 0.62, range: 20, hole: 6.5 },
+  pistol: { name: 'Pistol', cost: 0, per: 26, dmg: 15, rate: 3.2, range: 15, push: 0.6 },
+  revolver: { name: 'Revolver', cost: 300, per: 68, dmg: 40, rate: 2.1, range: 16, push: 1.4, through: 1, rip: 1.4 },
+  smg: { name: 'SMG', cost: 700, per: 122, dmg: 15, rate: 11, range: 14, push: 0.35, spread: 0.05, through: 1 },
+  shotgun: { name: 'Shotgun', cost: 1300, per: 167, dmg: 35, rate: 1.7, range: 10.5, pellets: 9, push: 2.2, spread: 0.16, rip: 0.9 },
+  rifle: { name: 'Assault rifle', cost: 2200, per: 500, dmg: 62, rate: 9, range: 18, push: 0.8, through: 2, spread: 0.02, rip: 1.7 },
+  flamer: { name: 'Flamethrower', cost: 3600, per: 810, dmg: 66, rate: 12, range: 9.5, cone: 0.3 },
+  minigun: { name: 'Minigun', cost: 5500, per: 1130, dmg: 54, rate: 25, range: 17, push: 0.7, spread: 0.06, through: 3, rip: 1.6 },
+  launcher: { name: 'Grenade launcher', cost: 8000, per: 2220, dmg: 850, rate: 1.7, range: 18, blast: 2.3 },
+  tesla: { name: 'Tesla gun', cost: 12000, per: 2480, dmg: 330, rate: 6, range: 15, chain: 7 },
+  rocket: { name: 'Rocket launcher', cost: 18000, per: 4300, dmg: 1600, rate: 1.55, range: 20, blast: 2.7 },
+  plasma: { name: 'Plasma rifle', cost: 27000, per: 5200, dmg: 440, rate: 8, range: 19, bolt: 2.3, push: 1.2 },
+  railgun: { name: 'Railgun', cost: 38000, per: 8000, dmg: 2600, rate: 2.2, range: 26, wide: 0.4, through: 99, push: 4, rip: 3 },
+  hole: { name: 'Black hole gun', cost: 52000, per: 11200, dmg: 5200, rate: 0.62, range: 20, hole: 6.5 },
 };
 export const TIER = Object.keys(GUNS).length; Object.assign(GUNS, GUNS2);
 // the tenth level of damage opens the second tier of guns, and a gun for the other hand

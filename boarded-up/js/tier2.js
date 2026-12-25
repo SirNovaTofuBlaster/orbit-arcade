@@ -1,22 +1,23 @@
 // The second tier of guns. None of them fires an ordinary bullet: each has its own way of killing, worked out here.
 // dmg: flat damage. share: the part of a zombie's full health that goes with it, so they still bite on wave 80.
+// per: damage a second for the shop, measured half way between one target and a crowd.
 import { hyp } from './hyp.js';
 const TAU = Math.PI * 2, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), pick = (a) => a[Math.floor(Math.random() * a.length)], LIMBS = ['armL', 'armR', 'legL', 'legR'];
 export const GUNS2 = {
-  crossbow: { name: 'Crossbow', cost: 56000, dmg: 7300, share: 0.048, rate: 1.9, range: 21, fly: 34 },
-  nailer: { name: 'Nail gun', cost: 62000, dmg: 1000, share: 0.0049, rate: 13, range: 17 },
-  harpoon: { name: 'Harpoon gun', cost: 69000, dmg: 12000, share: 0.073, rate: 1.4, range: 22, fly: 32 },
-  sawgun: { name: 'Saw launcher', cost: 77000, dmg: 6100, share: 0.032, rate: 1.3, range: 19, fly: 22, hops: 9 },
-  melter: { name: 'Acid sprayer', cost: 86000, dmg: 1600, share: 0.0047, rate: 9, range: 13, arc: 0.24 },
-  bow: { name: 'Explosive bow', cost: 96000, dmg: 5700, share: 0.028, rate: 1.3, range: 22, R: 2.1 },
-  freezer: { name: 'Freeze cannon', cost: 108000, dmg: 1700, share: 0.008, rate: 8, range: 13, arc: 0.36 },
-  firework: { name: 'Firework launcher', cost: 121000, dmg: 19000, share: 0.085, rate: 1.1, range: 23, R: 1.9 },
-  sonic: { name: 'Sonic cannon', cost: 136000, dmg: 15000, share: 0.065, rate: 1.3, range: 18, arc: 0.52, fly: 24 },
-  bees: { name: 'Bee launcher', cost: 153000, dmg: 3200, share: 0.013, rate: 0.6, range: 20 },
-  scrap: { name: 'Scrap magnet', cost: 172000, dmg: 8300, share: 0.033, rate: 1.05, range: 15, fly: 26 },
-  cutter: { name: 'Laser cutter', cost: 194000, dmg: 5000, share: 0.017, rate: 12, range: 24 },
-  gravity: { name: 'Gravity hammer', cost: 220000, dmg: 57000, share: 0.2, rate: 0.6, range: 20, R: 4.4 },
-  soul: { name: 'Soul cannon', cost: 250000, dmg: 65000, share: 0.21, rate: 0.85, range: 24, fly: 17 },
+  crossbow: { name: 'Crossbow', cost: 56000, per: 15000, dmg: 7300, share: 0.048, rate: 1.9, range: 21, fly: 34 },
+  nailer: { name: 'Nail gun', cost: 62000, per: 17300, dmg: 1000, share: 0.0049, rate: 13, range: 17 },
+  harpoon: { name: 'Harpoon gun', cost: 69000, per: 19600, dmg: 12000, share: 0.073, rate: 1.4, range: 22, fly: 32 },
+  sawgun: { name: 'Saw launcher', cost: 77000, per: 23000, dmg: 6100, share: 0.032, rate: 1.3, range: 19, fly: 22, hops: 9 },
+  melter: { name: 'Acid sprayer', cost: 86000, per: 26500, dmg: 1600, share: 0.0047, rate: 9, range: 13, arc: 0.24 },
+  bow: { name: 'Explosive bow', cost: 96000, per: 29500, dmg: 5700, share: 0.028, rate: 1.3, range: 22, R: 2.1 },
+  freezer: { name: 'Freeze cannon', cost: 108000, per: 35200, dmg: 1700, share: 0.008, rate: 8, range: 13, arc: 0.36 },
+  firework: { name: 'Firework launcher', cost: 121000, per: 40000, dmg: 19000, share: 0.085, rate: 1.1, range: 23, R: 1.9 },
+  sonic: { name: 'Sonic cannon', cost: 136000, per: 45400, dmg: 15000, share: 0.065, rate: 1.3, range: 18, arc: 0.52, fly: 24 },
+  bees: { name: 'Bee launcher', cost: 153000, per: 50800, dmg: 3200, share: 0.013, rate: 0.6, range: 20 },
+  scrap: { name: 'Scrap magnet', cost: 172000, per: 58900, dmg: 8300, share: 0.033, rate: 1.05, range: 15, fly: 26 },
+  cutter: { name: 'Laser cutter', cost: 194000, per: 70100, dmg: 5000, share: 0.017, rate: 12, range: 24 },
+  gravity: { name: 'Gravity hammer', cost: 220000, per: 80300, dmg: 57000, share: 0.2, rate: 0.6, range: 20, R: 4.4 },
+  soul: { name: 'Soul cannon', cost: 250000, per: 92000, dmg: 65000, share: 0.21, rate: 0.85, range: 24, fly: 17 },
 };
 // the big ones don't go down to a share of their health so easily
 export const soft = (q) => (q.kind === 'goliath' ? 0.05 : q.K.tough ? 0.35 : 1);
