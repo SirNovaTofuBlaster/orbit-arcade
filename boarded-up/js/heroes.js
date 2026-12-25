@@ -9,7 +9,7 @@ export const HEROES = {
   commander: { name: 'Commander', hp: 135, speed: 4.2, armour: 0.1, colour: '#d2b46a', passive: ['Everyone shoots 10% faster', 'Strikes cost 20% less'], skills: [['barrage', 'Artillery', 20], ['rally', 'Rally', 22], ['fallback', 'Fall back', 20]] },
   brawler: { name: 'Brawler', hp: 220, speed: 4.7, armour: 0.25, colour: '#dd8c4e', passive: ['Sledgehammer throws back anything close', 'Hits up to twice as hard when hurt'], skills: [['pound', 'Hammer drop', 11], ['charge', 'Charge', 15], ['roar', 'Roar', 20]] },
   trapper: { name: 'Trapper', hp: 125, speed: 4.5, armour: 0, colour: '#a59a63', passive: ['Lays a bear trap outside every 7 seconds', 'Trapped zombies take 30% more damage'], skills: [['wires', 'Tripwires', 15], ['net', 'Net', 14], ['snares', 'Bear traps', 24]] },
-  gunslinger: { name: 'Gunslinger', hp: 120, speed: 4.8, armour: 0, colour: '#cf5a3e', passive: ['Two revolvers on top of any gun', 'Every sixth revolver shot does triple'], skills: [['fan', 'Fan the hammer', 10], ['quickdraw', 'Quickdraw', 14], ['ricochet', 'Ricochet', 18]] },
+  gunslinger: { name: 'Gunslinger', hp: 120, speed: 4.8, armour: 0, colour: '#cf5a3e', passive: ['Two revolvers, stronger with every gun he buys', 'Every sixth revolver shot does triple'], skills: [['fan', 'Fan the hammer', 10], ['quickdraw', 'Quickdraw', 14], ['ricochet', 'Ricochet', 18]] },
   volt: { name: 'Volt', hp: 120, speed: 4.4, armour: 0, colour: '#4fc6f0', passive: ['Shots jump to 3 more zombies', 'Whoever hits him gets shocked'], skills: [['overload', 'Overload', 18], ['orb', 'Ball lightning', 16], ['live', 'Live windows', 22]] },
 };
 export const BUFF2 = ['dash', 'torch', 'sic', 'rally', 'drill', 'roar', 'fan', 'ricochet'];
@@ -39,10 +39,11 @@ function hammer(s, m, dt) {
   m.cut = (m.cut || 0) - dt * (m.buff.roar > 0 ? 2 : 1); if (m.cut > 0) return; const near = s.zombies.filter((q) => !q.dead && far(s, m, q) < 2.35 + q.size * 0.25); if (!near.length) { m.cut = 0.1; return; } m.cut = 0.78; m.swung = s.t; const dmg = heft(s, m, 85, m.g) * 1.25 * (2 - m.hp / m.max); s.say('hammer', { m, a: Math.atan2(near[0].x - s.hx - m.x, near[0].z - s.hz - m.z) });
   for (const q of near.slice(0, 12)) { hit(s, m, q, dmg, { push: 8, rip: 1.6, kind: 'blunt' }); daze(q, 0.8); if (!q.dead && !q.K.tough && Math.random() < 0.15) s.sever(q, pick(['head', 'armL', 'armR']), 0, 0, 5, m); }
 }
-function revolvers(s, m, dt) {
-  const fan = m.buff.fan > 0; m.off = (m.off || 0) - dt; if (m.off > 0) return; if ((m.look2 || 0) <= s.t || !m.seen) { m.look2 = s.t + 0.25; m.seen = s.zombies.filter((q) => !q.dead && !q.headless && far(s, m, q) < 16 && s.clear(m, q)).sort((a, b) => far(s, m, a) - far(s, m, b)).slice(0, 14); } const l = m.seen.filter((q) => !q.dead); if (!l.length) { m.off = 0.1; return; }
-  const q = fan ? pick(l) : l[0], big = (m.six = ((m.six || 0) + 1) % 6) === 0, d = far(s, m, q) || 1, dx = (q.x - s.hx - m.x) / d, dz = (q.z - s.hz - m.z) / d; m.off = fan ? 0.085 : 0.4; if (!m.aim || fan) m.face = Math.atan2(dx, dz); s.say('shot', { m, gun: 'revolver', ends: [[dx, dz, d]], d }); const dmg = heft(s, m, 48, m.g) * (big ? 3 : 1); hit(s, m, q, dmg, { push: big ? 3 : 1, rip: 1.5, part: undefined, kind: 'bullet' });
-}
+// the gunslinger: two revolvers from the start, stronger with every gun he owns
+export function outfit(m) { if (m.k === 'gunslinger') Object.assign(m, { gun: 'revolver', off: 'revolver', dual: true, own: m.own | 2 }); }
+export const pair = (m, gun) => m.k === 'gunslinger' && gun === 'revolver';
+export function iron(m, gun) { if (!pair(m, gun)) return 1; let n = -2; for (let b = m.own; b; b &= b - 1) n++; m.six = ((m.six || 0) + 1) % 6; return (1 + 0.3 * Math.max(0, n)) * (m.six ? 1 : 3); }
+export const fanned = (m) => (m.buff.fan > 0 ? 3.5 : 1);
 // ---------- the dog ----------
 function dog(s, m, dt) {
   const H = s.hero, d = H.pup ||= { x: m.x + 0.9, z: m.z + 0.5, f: 0, y: 0, mode: 0, bite: 0, look: 0, q: null, still: 0, over: null }, wild = m.buff.sic > 0, inn = (x, z) => out(x, z) < 0; d.bite -= dt; d.look -= dt; if (d.loud > 0) d.loud -= dt;
@@ -65,7 +66,7 @@ export function step(s, dt) {
   for (const m of s.men) {
     if (m.zip && !(m.buff.dash > 0)) land(s, m); if (m.k === 'k9') dog(s, m, dt); if (m.down) continue;
     if (m.zip) { const f = F(s); for (const q of s.zombies) if (!q.dead && q.state === 'in' && !m.zip.has(q) && far(s, m, q) < 1.5) { m.zip.add(q); hit(s, m, q, 170 * f, { push: 7, kind: 'blunt' }); daze(q, 1.3); } }
-    if (m.k === 'brawler') hammer(s, m, dt); else if (m.k === 'gunslinger') revolvers(s, m, dt); else if (m.k === 'trapper' && (m.lay = (m.lay ?? 1) - dt) <= 0) { m.lay = 7; bear(s, s.rest > 0 ? Math.floor(rnd(9)) : busy(s)[Math.floor(rnd(3))][1]); }
+    if (m.k === 'brawler') hammer(s, m, dt); else if (m.k === 'trapper' && (m.lay = (m.lay ?? 1) - dt) <= 0) { m.lay = 7; bear(s, s.rest > 0 ? Math.floor(rnd(9)) : busy(s)[Math.floor(rnd(3))][1]); }
     if (m.buff.torch > 0) for (const q of s.zombies) { if (q.dead || q.kind === 'goliath') continue; const x = q.x - s.hx - m.x, z = q.z - s.hz - m.z, l = hyp(x, z); if (l > 18 || Math.abs(Math.atan2(Math.sin(Math.atan2(x, z) - m.face), Math.cos(Math.atan2(x, z) - m.face))) > 0.5) continue; q.lit = s.t + 0.3; q.snag = Math.max(q.snag || 0, 0.7); }
   }
   if (H.traps.length) H.traps = H.traps.filter((t) => { let live = true; s.near(s.hx + t.x, s.hz + t.z, 1.9, (q) => { const x = q.x - s.hx - t.x, z = q.z - s.hz - t.z; if (x > 1.5 || x < -1.5 || z > 1.5 || z < -1.5 || q.dead || q.air > 0 || q.state === 'in' || q.state === 'climb') return; if (t.w) { if (Math.abs(x * t.nx + z * t.nz) > 0.4) return; const X = s.hx + t.x, Z = s.hz + t.z; live = false; s.blast(X, Z, 3, 300 * F(s), { by: t.by }); return true; } if (hyp(x, z) > 0.62 || q.pin > 0) return; s.say('snap', { x: s.hx + t.x, z: s.hz + t.z }); if (q.kind !== 'goliath') q.pin = 3.5; const m = s.men.find((o) => o.k === 'trapper'); s.hurt(q, 170 * F(s), { by: m, part: 'torso', kind: 'maul' }); if (!q.dead && !q.K.tough && Math.random() < 0.4) s.sever(q, pick(['legL', 'legR']), 0, 0, 2, m); live = false; return true; }); return live; });

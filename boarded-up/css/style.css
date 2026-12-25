@@ -137,3 +137,5 @@ h1 { font-size: 27px; margin-right: 10px; }
 }
 @media (orientation: landscape) { .phone .crew { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .phone #side, .face circle { transition: none; } }
+
+.item .hands { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 3px; } .item .hands button { min-height: 40px; border-radius: 8px; border: 1px solid #ffffff2e; background: #20262e; font: 600 16px/1 var(--big); } .item .hands button[aria-pressed=true] { background: #f2f4f5; color: #14161a; }

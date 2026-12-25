@@ -18,7 +18,7 @@ export const SHEET = {
   commander: ['support', [3, 3, 3, 5], 'Gives the orders', ['Nine shells on the thickest crowd, free', 'Heals everyone, and they hit harder', 'Stuns zombies at the house, crew takes far less damage']],
   brawler: ['tank', [4, 5, 4, 1], 'Sledgehammer', ['Jumps to the worst spot and flattens it', 'Runs through and clears one side of the house', 'Swings twice as fast, takes half the damage']],
   trapper: ['utility', [4, 2, 3, 3], 'Traps outside', ['Bombs on a wire at the three busiest windows', 'Holds a crowd in place', 'Bear traps at every window']],
-  gunslinger: ['damage', [5, 2, 4, 1], 'Two revolvers', ['Empties both revolvers in a blur', 'Shoots the six toughest zombies at once', 'Every bullet jumps to two more']],
+  gunslinger: ['damage', [5, 2, 4, 1], 'Two revolvers', ['Shoots much faster for two seconds', 'Shoots the six toughest zombies at once', 'Every bullet jumps to two more']],
   volt: ['damage', [4, 2, 3, 3], 'Electricity', ['Shocks and stuns everything nearby', 'Circles the house and shocks what it passes', 'Shocks whatever touches a window']],
 };
 const ROLE = { tank: 'Tank', damage: 'Damage', support: 'Support', utility: 'Utility' }, BARS = [['Damage', 'damage'], ['Defence', 'tank'], ['Speed', 'speed'], ['Support', 'support']], MAIN = { tank: 1, damage: 0, support: 3, utility: 3 };
