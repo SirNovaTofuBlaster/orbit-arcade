@@ -3,6 +3,7 @@
 // and whatever it lands on gets hit too.
 import { MATS } from './city.js';
 import { Flood, LEVEL } from './flood.js';
+import { Frame } from './frame.js';
 const G = 15, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 const TILE = 6, RUB = 2.2;
 
@@ -10,7 +11,7 @@ export class World {
   constructor(city, max = 13000) {
     const n = city.n; this.c = city; city.wx = new Float32Array(n); city.wy = new Float32Array(n); city.wz = new Float32Array(n); this.alive = new Uint8Array(n).fill(1); this.hp = new Float32Array(n); this.str = new Float32Array(n); this.harm = new Float32Array(n); this.heat = new Float32Array(n); this.mats = city.MAT.map((k) => MATS[k]);
     let worth = 0; for (let i = 0; i < n; i++) worth += this.mats[city.mat[i]].value; this.rate = 3.6e6 / worth; // every city is worth the same, rich or poor
-    for (let i = 0; i < n; i++) this.hp[i] = this.str[i] = this.mats[city.mat[i]].strength;
+    for (let i = 0; i < n; i++) this.hp[i] = this.str[i] = this.mats[city.mat[i]].strength * (city.tough || 1);
     this.t = 0; this.money = 0; this.domino = 1; this.falling = false; this.quakes = []; this.flames = []; this.twist = null; this.lost = 0; this.events = []; this.dirty = new Set(); this.groups = []; this.checks = []; this.waves = []; this.fires = []; this.jobs = []; this.holes = []; this.count = 0; this.total = n;
     for (const b of city.buildings) { b.left = b.count; b.value = 0; b.load0 = b.lv0 = null; this.levels(b, true); b.kids = new Map(); for (const [on, e] of b.extras) { if (!b.kids.has(on)) b.kids.set(on, []); b.kids.get(on).push(e); } }
     // which buildings stand near a spot
@@ -20,7 +21,7 @@ export class World {
     this.flood = new Flood(this.RN, RUB, this.gnd);
     // loose chunks
     this.max = max; const F = (k) => new Float32Array(max * k); this.P = F(3); this.V = F(3); this.Q = F(4); this.W = F(3); this.S = F(3); this.col = F(3); this.dat = F(4); this.st = new Uint8Array(max); this.shape = new Uint8Array(max); this.mass = F(1); this.next = 0; this.live = 0; this.used = 0;
-    this.pr = city.props.map((p) => ({ ...p, y: 0, state: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, wx: 0, wz: 0, burnt: 0 })); this.prDirty = true;
+    this.pr = city.props.map((p) => ({ ...p, y: 0, state: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, wx: 0, wz: 0, burnt: 0 })); this.prDirty = true; this.frame = city.fine && city.home ? new Frame(this, city.fine) : null;
   }
   ri(x, z) { const h = this.RN * RUB / 2, i = Math.floor((x + h) / RUB), k = Math.floor((z + h) / RUB); return i < 0 || k < 0 || i >= this.RN || k >= this.RN ? -1 : i + k * this.RN; }
   floor(x, z) { const i = this.ri(x, z); return i < 0 ? 0 : this.rub[i] + this.gnd[i]; }
@@ -40,8 +41,8 @@ export class World {
   later(t, fn) { this.jobs.push({ t: this.t + t, fn }); }
   // take a cell out of its building. ash: gone for good, nothing left to fly
   loose(c, vx, vy, vz, ash) {
-    if (this.alive[c] !== 1) return; const C = this.c, b = C.buildings[C.b[c]]; this.alive[c] = 0; this.dirty.add(c); this.pay(c); const kids = b.kids.get(c); if (kids) for (const k of kids) if (this.alive[k] === 1) this.loose(k, vx * 1.1 + rnd(-1, 1), vy + rnd(1, 3), vz * 1.1 + rnd(-1, 1), ash);
-    const x = C.x[c], y = C.y[c], z = C.z[c]; this.puff(x, y, z, C.hx[c], ash ? 0.5 : 0.35, vx * 0.3, vy * 0.25, vz * 0.3); if (ash) return; const m = this.mats[C.mat[c]], busy = this.live / this.max, hx = C.hx[c], hy = C.hy[c], hz = C.hz[c];
+    if (this.alive[c] !== 1) return; const C = this.c, b = C.buildings[C.b[c]]; if (b.fine) return void this.frame.poke(c, 99, vx, vy, vz, 0, ash); this.alive[c] = 0; this.dirty.add(c); this.pay(c); const kids = b.kids.get(c); if (kids) for (const k of kids) if (this.alive[k] === 1) this.loose(k, vx * 1.1 + rnd(-1, 1), vy + rnd(1, 3), vz * 1.1 + rnd(-1, 1), ash);
+    const x = C.x[c], y = C.y[c], z = C.z[c]; this.puff(x, y, z, C.hx[c], ash ? 0.5 : 0.35, vx * 0.3, vy * 0.25, vz * 0.3); if (ash || this.frame?.crumble(c, vx, vy, vz)) return; const m = this.mats[C.mat[c]], busy = this.live / this.max, hx = C.hx[c], hy = C.hy[c], hz = C.hz[c];
     if (C.g[c] < 0 || busy > 0.75) { this.chunk(x, y, z, vx, vy, vz, hx, hy, hz, c, C.shape[c], m.mass); return; }
     // split into a few uneven lumps that keep the building's face on them
     const long = hy > hx * 1.4, n = busy > 0.45 ? 1 : 2; for (let q = 0; q < n; q++) { const s = n === 1 ? 0 : q ? 0.5 : -0.5, k = n === 1 ? 0.86 : rnd(0.42, 0.52), ax = (c + q) % 2 && !long; this.chunk(x + (ax ? s * hx : 0), y + (long ? s * hy : 0), z + (!ax && !long ? s * hz : 0), vx * rnd(0.8, 1.15) + rnd(-1.2, 1.2), vy * rnd(0.8, 1.2) + rnd(0, 1.4), vz * rnd(0.8, 1.15) + rnd(-1.2, 1.2), hx * (ax ? k : 0.9), hy * (long ? k : 0.88), hz * (!ax && !long ? k : 0.9), c, C.shape[c], m.mass); }
@@ -49,14 +50,14 @@ export class World {
   }
   puff(x, y, z, s, a, vx = 0, vy = 0, vz = 0) { this.dust = (this.dust || 0) + 1; if (this.dust > 260 && rnd() < 0.85) return; this.events.push({ type: 'dust', x, y, z, s, a, vx, vy, vz }); }
   hit(c, p, vx, vy, vz, hot = 0) { // p: how hard. Returns true if the cell broke
-    if (this.alive[c] !== 1) return false; if (hot) { this.heat[c] = Math.min(1, this.heat[c] + hot); this.dirty.add(c); } this.hp[c] -= p; const s = this.str[c];
+    if (this.alive[c] !== 1) return false; if (this.frame && this.c.buildings[this.c.b[c]].fine) return this.frame.poke(c, p, vx, vy, vz, hot); if (hot) { this.heat[c] = Math.min(1, this.heat[c] + hot); this.dirty.add(c); } this.hp[c] -= p; const s = this.str[c];
     if (this.hp[c] <= 0) { this.loose(c, vx, vy, vz, p > s * 26); return true; } const h = clamp(1 - this.hp[c] / s, 0, 1); if (h > this.harm[c] + 0.04) { this.harm[c] = h; this.dirty.add(c); } return false;
   }
   check(b, wait = rnd(0.1, 0.45)) { if (b.left > 0 && !b.due) { b.due = true; this.checks.push({ t: this.t + wait, b }); } }
 
   // ---------- can it still stand? ----------
   settle(b) {
-    b.due = false; if (b.left <= 0) return; const { nx, ny, nz } = b, N = nx * nz, seen = new Uint8Array(N * ny), q = []; for (let i = 0; i < N; i++) { const c = b.grid[i]; if (c >= 0 && this.alive[c] === 1) { seen[i] = 3; q.push(i); } }
+    b.due = false; if (b.left <= 0 || b.fine) return; const { nx, ny, nz } = b, N = nx * nz, seen = new Uint8Array(N * ny), q = []; for (let i = 0; i < N; i++) { const c = b.grid[i]; if (c >= 0 && this.alive[c] === 1) { seen[i] = 3; q.push(i); } }
     for (let h = 0; h < q.length; h++) { const id = q[h], s = seen[id], j = Math.floor(id / N), i = id % nx, k = Math.floor((id % N) / nx), go = (o, v) => { const c = b.grid[o]; if (c >= 0 && this.alive[c] === 1 && seen[o] < v) { seen[o] = v; q.push(o); } }; if (j < ny - 1) go(id + N, 3); if (s > 1) { if (i > 0) go(id - 1, s - 1); if (i < nx - 1) go(id + 1, s - 1); if (k > 0) go(id - nx, s - 1); if (k < nz - 1) go(id + nx, s - 1); } }
     let fell = 0; for (let id = 0; id < N * ny; id++) { const c = b.grid[id]; if (c >= 0 && this.alive[c] === 1 && !seen[id]) { this.loose(c, rnd(-0.8, 0.8), rnd(-1, 0), rnd(-0.8, 0.8)); fell++; } } if (b.left <= 0) return;
     const [n, load] = this.levels(b); for (let j = 0; j < ny - 1; j++) { if (load[j] <= 0 || !b.load0[j]) continue; const can = n[j] / b.lv0[j], must = load[j] / b.load0[j]; if (can < must * 0.52) { this.drop(b, j); return; } } if (fell) this.check(b, 0.4);
@@ -83,8 +84,8 @@ export class World {
   // ---------- shockwaves ----------
   // R: how far away a brick wall still just breaks. hot: how far things scorch
   blast({ x, y = 1, z, R, hot = 0.5, speed = 75, dig = 1, lift = 1, power = 1 }) {
-    const list = this.c.buildings.filter((b) => b.left > 0).map((b) => { const dx = Math.max(0, Math.abs(b.x - x) - b.w / 2), dz = Math.max(0, Math.abs(b.z - z) - b.d / 2); return [Math.hypot(dx, dz), b]; }).filter((q) => q[0] < R * 3.4).sort((a, b) => a[0] - b[0]);
-    const trees = this.pr.map((p) => [Math.hypot(p.x - x, p.z - z), p]).filter((q) => q[0] < R * 4.2 && q[1].state < 3).sort((a, b) => a[0] - b[0]); this.waves.push({ x, y, z, R, hot, power, speed, lift, r: 0, i: 0, j: 0, list, trees, shade: new Float32Array(180).fill(1) }); if (dig && y < Math.max(3, R * 0.2)) this.crater(x, z, R * 0.45 * dig);
+    const list = this.c.buildings.filter((b) => b.left > 0 && !b.fine).map((b) => { const dx = Math.max(0, Math.abs(b.x - x) - b.w / 2), dz = Math.max(0, Math.abs(b.z - z) - b.d / 2); return [Math.hypot(dx, dz), b]; }).filter((q) => q[0] < R * 3.4).sort((a, b) => a[0] - b[0]);
+    const trees = this.pr.map((p) => [Math.hypot(p.x - x, p.z - z), p]).filter((q) => q[0] < R * 4.2 && q[1].state < 3).sort((a, b) => a[0] - b[0]); this.waves.push({ x, y, z, R, hot, power, speed, lift, r: 0, i: 0, j: 0, list, trees, shade: new Float32Array(180).fill(1) }); this.frame?.blast(this.waves.at(-1)); if (dig && y < Math.max(3, R * 0.2)) this.crater(x, z, R * 0.45 * dig);
   }
   // if there's water close to a fresh crater, the bank between them gives way and it pours in
   nearWater(x, z, r) { const F = this.flood, N = this.RN, reach = r + Math.max(5, r * 0.45) + 2; for (let i = -reach; i <= reach; i += RUB) for (let k = -reach; k <= reach; k += RUB) { if (i * i + k * k > reach * reach) continue; const o = this.ri(x + i, z + k); if (o >= 0 && F.wet(o)) return true; } return false; }
@@ -101,7 +102,7 @@ export class World {
   // a hole in the ground: wider and deeper the bigger the bang. Whatever stood on it loses its footing
   crater(x, z, r, deep = Math.min(15, r * 0.34)) {
     this.dig(x, z, r, deep); if (this.nearWater(x, z, r)) this.later(r > 6 ? 4.4 : 1.4, () => this.breach(x, z, r));
-    if (r > 2.5) for (const b of this.c.buildings) { if (b.left <= 0 || Math.abs(b.x - x) > r + b.w || Math.abs(b.z - z) > r + b.d) continue; let any = false; for (let q = 0; q < b.nx * b.nz; q++) { const c = b.grid[q]; if (c >= 0 && this.alive[c] === 1 && Math.hypot(this.c.x[c] - x, this.c.z[c] - z) < r * 0.85) { this.loose(c, rnd(-3, 3), rnd(1, 5), rnd(-3, 3)); any = true; } } if (any) this.check(b, 0.1); }
+    this.frame?.crater(x, z, r); if (r > 2.5) for (const b of this.c.buildings) { if (b.fine || b.left <= 0 || Math.abs(b.x - x) > r + b.w || Math.abs(b.z - z) > r + b.d) continue; let any = false; for (let q = 0; q < b.nx * b.nz; q++) { const c = b.grid[q]; if (c >= 0 && this.alive[c] === 1 && Math.hypot(this.c.x[c] - x, this.c.z[c] - z) < r * 0.85) { this.loose(c, rnd(-3, 3), rnd(1, 5), rnd(-3, 3)); any = true; } } if (any) this.check(b, 0.1); }
     for (const p of this.pr) if (p.state === 0 && Math.abs(p.x - x) < r && Math.hypot(p.x - x, p.z - z) < r) { p.state = 3; this.money += p.kind === 'car' ? 15 : 2; this.prDirty = true; }
   }
   moveWave(w, dt) {
@@ -116,7 +117,7 @@ export class World {
       }
       if (some) { this.check(b, rnd(0.12, 0.6)); if (near < w.R * w.hot * 1.2 && b.left > 0 && rnd() < 0.5) this.fires.push({ x: b.x + rnd(-b.w / 3, b.w / 3), y: rnd(0.5, Math.min(b.h, 14)), z: b.z + rnd(-b.d / 3, b.d / 3), t: rnd(5, 14), s: rnd(0.7, 1.6), b }); } if (b.left > b.count * 0.4) for (let q = -wide; q <= wide; q++) w.shade[(sect + q + 180) % 180] *= 0.87;
     }
-    for (let q = 0; q < 180; q++) w.shade[q] += (1 - w.shade[q]) * dt * 0.8;
+    this.frame?.wave(w); for (let q = 0; q < 180; q++) w.shade[q] += (1 - w.shade[q]) * dt * 0.8;
     while (w.j < w.trees.length && w.trees[w.j][0] < w.r) { const [d, p] = w.trees[w.j++], q = Math.min(30, (w.R / Math.max(1.5, d)) ** 2); if (d < w.R * w.hot * 1.3) p.burnt = 1; if (q < (p.kind === 'car' ? 0.2 : 0.13)) continue; const v = Math.min(40, 6 * Math.sqrt(q)), dx = (p.x - w.x) / Math.max(1, d), dz = (p.z - w.z) / Math.max(1, d); if (p.state === 0) { this.money += p.kind === 'car' ? 15 : 2; } p.state = 1; p.vx = dx * v + rnd(-2, 2); p.vz = dz * v + rnd(-2, 2); p.vy = rnd(0.4, 0.95) * v * 0.7 + 1; p.wx = rnd(-7, 7); p.wz = rnd(-7, 7); this.prDirty = true; }
     return w.r < w.R * 4.2;
   }
@@ -128,7 +129,7 @@ export class World {
   }
   // ---------- burning oil: eats walls and jumps to whatever is close ----------
   ignite(x, z, r, secs, jumps, power = 1) { for (const b of this.c.buildings) if (b.left > 0 && Math.abs(b.x - x) < b.w / 2 + r && Math.abs(b.z - z) < b.d / 2 + r) this.light(b, secs, jumps, power); for (const p of this.pr) if (Math.hypot(p.x - x, p.z - z) < r) p.burnt ||= 1; this.prDirty = true; }
-  light(b, secs, jumps, power) { if (b.lit) return; b.lit = true; this.flames.push({ b, t: secs, full: secs, jumps, power }); for (let q = 0; q < 3; q++) this.fires.push({ x: b.x + rnd(-b.w / 2, b.w / 2), y: rnd(0.5, Math.min(b.h, 14)), z: b.z + rnd(-b.d / 2, b.d / 2), t: secs * rnd(0.7, 1.1), s: rnd(1, 1.9), b }); }
+  light(b, secs, jumps, power) { if (b.lit) return; b.lit = true; if (b.fine) return this.frame.light(b, secs); this.flames.push({ b, t: secs, full: secs, jumps, power }); for (let q = 0; q < 3; q++) this.fires.push({ x: b.x + rnd(-b.w / 2, b.w / 2), y: rnd(0.5, Math.min(b.h, 14)), z: b.z + rnd(-b.d / 2, b.d / 2), t: secs * rnd(0.7, 1.1), s: rnd(1, 1.9), b }); }
   moveFlames(dt) {
     if (!this.flames.length) return; const now = [...this.flames]; for (const f of now) { f.t -= dt; const b = f.b; if (b.left <= 0) { f.t = 0; continue; } const n = b.grid.length, tries = dt * (10 + n * 0.75); for (let q = 0; q < tries; q++) { if (q + 1 > tries && rnd() > tries % 1) break; const c = b.grid[Math.floor(rnd() * rnd() * n)]; if (c >= 0) this.hit(c, 0.42 * f.power, rnd(-2, 2), rnd(0, 2), rnd(-2, 2), 0.3); } if (rnd() < dt * 2) this.check(b, 0.1);
       if (f.jumps > 0 && rnd() < dt * 0.9) { const near = this.c.buildings.filter((o) => o.left > 0 && !o.lit && Math.abs(o.x - b.x) < (o.w + b.w) / 2 + 3.5 && Math.abs(o.z - b.z) < (o.d + b.d) / 2 + 3.5); if (near.length) { f.jumps--; this.light(near[Math.floor(rnd(near.length))], f.full * 0.85, f.jumps, f.power); } } }
@@ -164,7 +165,7 @@ export class World {
   // ---------- one step ----------
   step(dt) {
     this.t += dt; this.dust = 0; if ((this.tick = (this.tick || 0) + 1) % 2 === 0) { this.flood.step(1 / 30); for (const c of this.flood.fast) this.events.push({ type: 'spray', x: (c % this.RN + 0.5) * RUB - this.RN * RUB / 2, y: this.gnd[c] + this.flood.h[c], z: (Math.floor(c / this.RN) + 0.5) * RUB - this.RN * RUB / 2 }); this.flood.fast.length = 0; } if (this.jobs.length) { const now = this.jobs.filter((j) => j.t <= this.t); this.jobs = this.jobs.filter((j) => j.t > this.t); for (const j of now) j.fn(); }
-    this.waves = this.waves.filter((w) => this.moveWave(w, dt)); if (this.checks.length) { const now = this.checks.filter((c) => c.t <= this.t); this.checks = this.checks.filter((c) => c.t > this.t); for (const c of now) this.settle(c.b); } this.groups = this.groups.filter((g) => this.moveGroup(g, dt)); this.pull(dt); this.moveQuakes(dt); this.moveFlames(dt); this.moveTwist(dt); this.moveChunks(dt); this.moveProps(dt); for (const f of this.fires) f.t -= dt; this.fires = this.fires.filter((f) => f.t > 0).slice(-140);
+    this.waves = this.waves.filter((w) => this.moveWave(w, dt)); if (this.checks.length) { const now = this.checks.filter((c) => c.t <= this.t); this.checks = this.checks.filter((c) => c.t > this.t); for (const c of now) this.settle(c.b); } this.groups = this.groups.filter((g) => this.moveGroup(g, dt)); this.pull(dt); this.moveQuakes(dt); this.moveFlames(dt); this.moveTwist(dt); this.moveChunks(dt); this.frame?.step(dt); this.moveProps(dt); for (const f of this.fires) f.t -= dt; this.fires = this.fires.filter((f) => f.t > 0).slice(-140);
   }
   moveChunks(dt) {
     const { P, V, Q, W, S, st } = this; let live = 0; const h = this.hole, tw = this.twist;
