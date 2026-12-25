@@ -48,7 +48,7 @@ export function trim(city, wall, inst, group, reach = 74) {
     } else return;
     const mine = []; for (const [l, ...q] of list) { mine.push([l, l.length]); l.push([...q, id]); } own.set(b, mine);
   });
-  const make = (l, cast) => { const m = inst(new THREE.BoxGeometry(1, 1, 1), wall, Math.max(1, l.length)); m.castShadow = cast; m.count = l.length; l.forEach(([x, y, z, sx, sy, sz, c, mat, rz, id], i) => { M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, 0, rz)), S.set(Math.abs(sx), sy, Math.abs(sz))); M.toArray(m.instanceMatrix.array, i * 16); m.iCol.set(c, i * 3); m.iDat.set([mat, id * 0.618 % 1, 0, 0], i * 4); }); group.add(m); return m; };
+  const make = (l, cast) => { const m = inst(new THREE.BoxGeometry(1, 1, 1), wall, Math.max(1, l.length)); m.castShadow = cast; m.count = l.length; m.userData.small = !cast; l.forEach(([x, y, z, sx, sy, sz, c, mat, rz, id], i) => { M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, 0, rz)), S.set(Math.abs(sx), sy, Math.abs(sz))); M.toArray(m.instanceMatrix.array, i * 16); m.iCol.set(c, i * 3); m.iDat.set([mat, id * 0.618 % 1, 0, 0], i * 4); }); group.add(m); return m; };
   const meshes = new Map([[big, make(big, true)], [small, make(small, false)]]);
   return { n: big.length + small.length, drop(b) { const l = own.get(b); if (!l) return; own.delete(b); for (const [q, i] of l) { const m = meshes.get(q); m.instanceMatrix.array.fill(0, i * 16, i * 16 + 16); m.instanceMatrix.needsUpdate = true; } } };
 }
