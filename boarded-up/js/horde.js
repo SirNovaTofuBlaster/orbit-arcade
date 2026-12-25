@@ -92,7 +92,7 @@ void pose(inout vec3 p,inout vec3 n){
 }
 vec3 paintIt(vec3 c){float t=floor(tag.y+.5);vec3 k=t<.5||t>8.?vec3(1.):unpack(t<1.5?i8.x:t<2.5?i8.y:t<3.5?i8.z:i8.w);return c*k*i4.w;}`;
 // the same for a scanned body: sizes are already right, and skin near a joint follows both sides of it
-const SCAN = POSE.replace('void limb(', SOFT.joints + 'void limb(').replace('void main', 'void main').replace(/\/\*size\*\/.*?\}else if\(b>1.5&&b<5.5\)p.y\*=prop.y;else if\(b>5.5\)p.y\*=prop.z;/, '').replace('/*bend*/limb(b,p,n,RU,RL);', SOFT.call).replace('vHL=p+vec3(0.,b*1.7,0.)', 'vHL=p');
+const SCAN = POSE.replace('void limb(', SOFT.joints + 'void limb(').replace('void main', 'void main').replace(/\/\*size\*\/.*?\}else if\(b>1.5&&b<5.5\)p.y\*=prop.y;else if\(b>5.5\)p.y\*=prop.z;/, '').replace('if(only>.5){float o=', 'if(s>11.5&&s<14.5){float k=fract(dot(vec3(fract(i8.x*.000137),fract(i8.y*.000211),fract(i8.z*.000173)),vec3(71.7,29.3,53.9)));if(abs(s-(k<.17?12.:k<.31?13.:k<.42?14.:0.))>.1)hide=true;}if(only>.5){float o=').replace('/*bend*/limb(b,p,n,RU,RL);', SOFT.call).replace('vHL=p+vec3(0.,b*1.7,0.)', 'vHL=p');
 const pack = (c) => { let v = 0; for (let i = 2; i >= 0; i--) v = v * 256 + Math.round(Math.sqrt(Math.min(1, Math.max(0, c[i]))) * 255); return v; };
 export { pack as packColour };
 
@@ -115,6 +115,9 @@ if(hair){float st=hn(vec3(q.x*90.,q.y*7.,q.z*90.));c*=.4+1.1*st;uH+=st*.008*fine
 float blood=smoothstep(.735-vHW*.10,.77-vHW*.08,bl+.12*n2_+(vHT.x>.5&&vHT.x<1.5?.05:0.));vec3 bc=mix(vec3(.075,.005,.004),vec3(.018,.002,.002),smoothstep(.4,.7,n));if(t<.5&&c.r>c.g*2.5)c*=.55+.5*n;c=mix(c,bc,blood*.94);roughnessFactor=mix(roughnessFactor,.16,blood);uH+=blood*.004*mid;c*=.78;roughnessFactor=mix(roughnessFactor,roughnessFactor*.62,smoothstep(.3,.9,(vec4(normalize(vNormal),0.)*viewMatrix).y)*uWetness);diffuseColor.rgb=c;}`);
 }
 // torn ends for whatever comes off, and whatever a monster has growing out of it
+// hats and bags: each body carries them all, and shows at most one
+const KIT = () => [cap(0, 0.066, 0.006, 0.108, '#ffffff', { b: 1, s: 12, k: [0.86, 1.02, 1.03], rx: -0.12, arc: 1.5, n: 12 }), loft([[0, 0.15, 0.13, { z: 0.115 }], [0.012, 0.15, 0.13, { z: 0.115 }]], { b: 1, s: 12, n: 10, at: [0, 0.075, 0] }), cap(0, 0.06, 0.0, 0.112, '#ffffff', { b: 1, s: 13, k: [0.88, 1.14, 1.04], rx: -0.24, arc: 1.7, n: 12 }), loft([[0.035, 0.196, 0.225], [0.07, 0.2, 0.23]], { b: 1, s: 13, n: 12, p: 2, c: '#c8c8c8', rx: -0.18 }), loft([[0.1, 0.2, 0.1, { z: -0.16 }], [0.16, 0.24, 0.14, { z: -0.17 }], [0.36, 0.24, 0.14, { z: -0.175 }], [0.44, 0.16, 0.09, { z: -0.165 }]], { s: 14, n: 9, p: 3 }), ...[-1, 1].map((x) => loft([[0.14, 0.03, 0.025, { z: 0.085 }], [0.32, 0.035, 0.025, { z: 0.1 }], [0.455, 0.035, 0.09, { z: 0.01 }]], { s: 14, n: 5, c: '#777', at: [x * 0.085, 0, 0] }))];
+const HATLESS = new Set(['f3', 'f4', 'f5', 'f6', 'f9', 'f22']);
 const GROW = {
   riot: () => [loft([[-0.42, 0.36, 0.03, { z: 0.0 }], [-0.34, 0.42, 0.035, { z: 0.04 }], [0.26, 0.42, 0.035, { z: 0.04 }], [0.34, 0.36, 0.03, { z: 0 }]], { b: 3, c: '#39434c', n: 8, p: 5, rx: -1.5, at: [-0.05, -0.2, 0.07] }), loft([[-0.03, 0.34, 0.012], [0.05, 0.34, 0.012]], { b: 3, c: '#c9ced1', n: 6, p: 6, rx: -1.5, at: [-0.05, -0.265, 0.08] })],
   brute: () => [...[0.27, 0.36, 0.45].map((y, i) => spike((i - 1) * 0.05, y, -0.24 - i * 0.02, 0.022, 0.12, '#a89878', { rx: -1.1 })), spike(0.0, -0.2, -0.02, 0.03, 0.13, '#a89878', { b: 5, rx: 2.6 }), spike(0.03, -0.12, -0.03, 0.022, 0.1, '#a89878', { b: 5, rx: 2.4 })],
@@ -126,7 +129,7 @@ const GROW = {
 function extras(kind, r, whole) {
   let l = []; if (!whole && r.hound) l = [[0, r.neck, r.nz, 1], [r.sx, r.sy, r.az, 2], [-r.sx, r.sy, r.az, 3], [r.hx, 0, 0.02, 4], [-r.hx, 0, 0.02, 5]].map(([x, y, z, s]) => ball(x, y, z, 0.045, FLESH, { s, n: 6, m: 4 }));
   else if (!whole) { const thick = Math.max(1, r.sx / 0.2); l = gore(r).filter((g) => { const s = g.attributes.tag.array[2]; return s > 0.5 && s < 5.5; }).concat([2, 4, 6, 8].map((b) => ball(0, 0, 0, 0.045 * thick, FLESH, { b, s: 11, n: 6, m: 4 }))); for (const g of l) { const a = g.attributes.tag.array[2]; if (a < 5.5) { const c = a < 1.5 ? [0, r.neck, r.nz] : a < 3.5 ? [(a < 2.5 ? 1 : -1) * r.sx * 0.98, r.sy, 0] : [(a < 4.5 ? 1 : -1) * r.hx, -0.05, 0], k = 0.72 * Math.min(thick, 1.25); g.translate(-c[0], -c[1], a < 1.5 ? 0 : -c[2]).scale(k, k, k).translate(c[0], c[1], a < 1.5 ? r.nz : a < 3.5 ? r.az : 0); } } }
-  l.push(...(GROW[kind]?.() || []).filter(Boolean)); return l.length ? weld(l) : null;
+  l.push(...(GROW[kind]?.() || []).filter(Boolean)); if (/^f\d/.test(kind)) l.push(...KIT().filter((g) => g && (g.attributes.tag.array[2] === 14 || !HATLESS.has(kind)))); return l.length ? weld(l) : null;
 }
 export class Horde {
   constructor(scene, real) { this.real = real; this.scene = scene; this.b = {}; this.max = real ? 1600 : 640; if (real && globalThis.fetch && globalThis.document) loadFolk().then((f) => { for (const k in f) for (const id of [k, k + '+', k + '0', k + '+0']) { const q = this.b[id]; if (q) { this.scene.remove(q.m); if (q.sh) this.scene.remove(q.sh); delete this.b[id]; } } this.folk = f; }).catch((e) => console.warn('people', e)); }

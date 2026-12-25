@@ -18,7 +18,7 @@ export function trim(list) { let n = 0; return list.length < 40 ? list : list.fi
 
 export class Mirror {
   constructor(home, floor, team) {
-    Object.assign(this, { remote: true, hx: home.x, hz: home.z, floor, zombies: [], events: [], ways: WAYS.map((w) => ({ ...w, boards: Array(BOARDS).fill(26), wall: 0 })), works: Object.fromEntries(WS.map((k) => [k, 0])), circles: [], turrets: [], shells: [], fires: [], holes: [], acid: [], mines: [], barrels: [], beams: [], yard: new Yard(), team, cut: team.includes('engineer') ? 0.85 : 1, wave: 0, rest: 1, pot: 0, kills: 0, over: false, left: 0, t: 0, clock: null, at: 0, late: [], shots: [], byId: new Map() });
+    Object.assign(this, { remote: true, used: {}, hx: home.x, hz: home.z, floor, zombies: [], events: [], ways: WAYS.map((w) => ({ ...w, boards: Array(BOARDS).fill(26), wall: 0 })), works: Object.fromEntries(WS.map((k) => [k, 0])), circles: [], turrets: [], shells: [], fires: [], holes: [], acid: [], mines: [], barrels: [], beams: [], yard: new Yard(), team, cut: team.includes('engineer') ? 0.85 : 1, wave: 0, rest: 1, pot: 0, kills: 0, over: false, left: 0, t: 0, clock: null, at: 0, late: [], shots: [], byId: new Map() });
     this.yard.works = this.works; this.men = team.map((k, i) => { const c = CLASSES[k]; return { k, i, ...c, x: 0, z: 0, tx: 0, tz: 0, hp: c.hp, max: c.hp, gun: 'pistol', level: 0, cash: 0, own: 1, cd: [0, 0, 0], buff: {}, down: 0, bot: true, walk: 0, fix: -1, kick: 0, face: 0, kills: 0, path: [] }; }); this.you = null;
   }
   say(type, o) { this.events.push({ type, ...o }); }
