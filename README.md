@@ -146,4 +146,4 @@ Files: `rustbowl/js/sim.js` (crash physics, power-ups, computer drivers), `match
 
 ## Credits
 
-The people in Boarded Up (Ultra) are from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT licence, see `boarded-up/people/LICENSE.txt`. `tools/people` turns them into game files.
+The people in Boarded Up (Ultra) are from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT licence, see `boarded-up/people/LICENSE.txt`. `tools/people` turns them into game files. The monsters are the same people reshaped, and the hound is Rocketbox's German shepherd. Wall and roof surfaces in Ultra are CC0 photographs from ambientCG and Poly Haven, see `rubble/real/LICENSE.txt`.

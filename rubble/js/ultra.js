@@ -1,6 +1,7 @@
 // Ultra: for a strong graphics card. Real shadows from the street lamps, as many small lights as you like, wet streets that
 // mirror what's behind them, light beams in the fog, rain, soft shade in every corner. Everything here is skipped otherwise.
 import * as THREE from '../../shared/vendor/three-kit.js';
+import { surfaces, realWalls } from './trim.js';
 import { COMMON } from './look.js';
 const TAU = Math.PI * 2, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), LM = 1024, MOST = 1400, SPOTS = 4;
 const paint = (g, c) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
@@ -54,7 +55,7 @@ export function ultra(renderer, scene, city0) {
   }
 
   // ---------- every surface learns about all this ----------
-  const seen = new WeakSet(); function dress(m, kind) {
+  surfaces(U); const seen = new WeakSet(); function dress(m, kind) {
     if (seen.has(m)) return; seen.add(m); if (!m.isMeshStandardMaterial) return; const was = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m), ground = kind === 'ground', wall = kind === 'wall', body = !!m.userData.body; m.customProgramCacheKey = () => 'ultra' + (kind || '') + (body ? 'b' : '') + (m.transparent ? 't' : '') + (key ? key() : '');
     m.onBeforeCompile = (s, r) => {
       was?.call(m, s, r); Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUW,vUL;').replace('#include <project_vertex>', `#include <project_vertex>\nvec4 uw=vec4(transformed,1.);vUL=${body ? 'position' : 'transformed'};\n#ifdef USE_INSTANCING\nvUL*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));uw=instanceMatrix*uw;\n#endif\nvUW=(modelMatrix*uw).xyz;`);
@@ -77,6 +78,7 @@ export function ultra(renderer, scene, city0) {
           : `{float fw=max(fwidth(vUL.x),max(fwidth(vUL.y),fwidth(vUL.z))),fine=1.-smoothstep(.01,.07,fw);vec3 nn=normalize((vec4(vNormal,0.)*viewMatrix).xyz);vec2 q=abs(nn.y)>.6?vUL.xz:abs(nn.x)>abs(nn.z)?vUL.zy:vUL.xy;float a=n2(q*vec2(26.,9.)+3.),b=fb(q*4.+vUL.zx);bool inside=abs(vUW.x-uHome.x)<uHome.z&&abs(vUW.z-uHome.y)<uHome.w;diffuseColor.rgb*=mix(1.,.72+.5*a,fine*.8)*(.72+.55*b);uH=(a*.004+b*.006)*fine;if(!inside){float up=smoothstep(.3,.9,nn.y)*uWetness;diffuseColor.rgb*=1.-.25*uWetness;roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.28),.4*uWetness+.5*up);}}`;
       if (!body) f = f.replace(/float metalnessFactor=mtl;|#include <metalnessmap_fragment>/, (a) => a + '\n' + GRAIN); f = f.replace('#include <clearcoat_normal_fragment_begin>', `{vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);vec3 gr=sign(det)*(dFdx(uH)*r1+dFdy(uH)*r2);normal=normalize(abs(det)*normal-gr*${body ? '1.' : '1.4'});}\n#include <clearcoat_normal_fragment_begin>`);
       if (wall) f = f.replace('vec3 gl=st>2.5&&st<3.5?', 'if(st<1.5){vec2 e2=smoothstep(lo-.07-aa,lo-.07+aa,f)*(1.-smoothstep(hi+.07-aa,hi+.07+aa,f));col=mix(col,vec3(.46,.44,.39)*(.8+.3*n2(f*9.)),e2.x*e2.y*(1.-win)*.9);}vec3 gl=st>2.5&&st<3.5?').replace('if(st>5.5)glow+=vec3(1.,.66,.18)*(1.-win)*.05;', 'if(st<1.5){float mu=max(1.-smoothstep(.018,.03,abs(f.x-.5)),1.-smoothstep(.018,.03,abs(f.y-.5*(lo.y+hi.y))))*win;col=mix(col,vec3(.34,.33,.3),mu);glow*=1.-mu;}if(st>5.5)glow+=vec3(1.,.66,.18)*(1.-win)*.05;').replace(/glow\+=lamp\*gw\*lit\*[^;]*;/, `{float cw=US/nb,ch=vSz.y/nf;vec3 Vw=-uEye;float dU=abs(vLN.x)>abs(vLN.z)?Vw.z:Vw.x,di=max(.08,dot(uEye,vLN)),dp=1.1+1.4*k;vec2 pp=f*vec2(cw,ch);float tx=dU>0.?(cw-pp.x)/dU:-pp.x/min(dU,-1e-4),ty=pp.y/max(uEye.y,.05),tz=dp/di,t=min(tx,min(ty,tz));vec3 h=vec3(pp+vec2(dU,-uEye.y)*t,di*t);vec3 rm=t==ty?mix(vec3(.30,.17,.08),vec3(.34,.09,.07),step(.35,h1(vec3(id,sd)))*step(abs(h.x/cw-.5),.3)*step(abs(h.z/dp-.5),.32)):t==tz?mix(vec3(.62,.5,.36),vec3(.40,.5,.5),h1(vec3(id,sd*5.)))*(1.-.6*step(abs(h.x/cw-.3-.4*k),.16)*step(h.y/ch,.42)):vec3(.42,.34,.25);rm*=1.5/(1.+1.1*dot(h-vec3(cw*.5,ch*.95,dp*.5),h-vec3(cw*.5,ch*.95,dp*.5)));rm=mix(rm,vec3(.42,.3,.18)*(.7+.3*sin(f.x*34.)),curtain*1.4*step(abs(f.x-.5),.5));float tv=step(.9,h1(vec3(id,sd*7.)));vec3 lc=mix(lamp,vec3(.3,.5,1.2)*(.6+.5*n2(vec2(uClock*6.,k*50.))),tv);glow+=lc*rm*gw*lit*(st>2.5&&st<3.5?1.2:2.2);}`);
+      if (wall) f = realWalls(f);
       if (!m.transparent) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=.5*(1.-clamp(uRefl,0.,1.));');
       s.fragmentShader = f;
     }; m.needsUpdate = true;

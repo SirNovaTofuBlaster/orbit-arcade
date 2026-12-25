@@ -45,7 +45,7 @@ export class Mirror {
   }
   play(e) { // put the real objects back, then let the view show it
     const o = { ...e }; if (e.z !== undefined && !PLACES.has(e.type)) { o.z = this.byId.get(e.z); if (!o.z) return; } for (const k of ['m', 'o']) if (e[k] !== undefined) { o[k] = e[k] >= 10 ? this.turrets[e[k] - 10]?.m : this.men[e[k]]; if (!o[k]) return; }
-    if (e.type === 'clear') this.yard.mend();
+    if (e.type === 'clear' && !e.more) this.yard.mend();
     if (e.type === 'die') { const z = o.z; if (z.dead) return; z.dead = true; z.deadT = 0; z.fall = e.zf || 1; z.pile = !!e.pile; z.vx = e.dx * e.push * 0.8; z.vz = e.dz * e.push * 0.8; } else if (e.type === 'sever') { o.z.lost[e.part] = true; if (e.part.startsWith('leg')) o.z.crawl = true; } else if (e.type === 'shot') { o.m.kick = 1; } else if (e.type === 'scream') o.z.act = 1.3; else if (e.type === 'mark') o.z.mark = 9; else if (e.type === 'blast' && !e.goo) for (const q of this.yard.dig(e.x - this.hx, e.z - this.hz, e.R, 0, e.small ? 1 : 7)) { const d = hyp(q.x - e.x, q.z - e.z) || 1; this.events.push({ type: 'mince', z: q, dx: (q.x - e.x) / d, dz: (q.z - e.z) / d }); } this.events.push(o);
   }
 }
