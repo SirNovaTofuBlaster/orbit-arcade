@@ -1,14 +1,15 @@
 // The survivors as real people (Microsoft Rocketbox, MIT, see ../people/LICENSE.txt): thirty bones each, skinned on the graphics card, moved by motion.js.
+import { unzip } from './unzip.js';
 import * as THREE from '../../shared/vendor/three-kit.js';
 import { Actor, moves } from './motion.js';
 import { kit, sledge, radio } from './kit.js';
 import { rod, brick, loft, weld } from './shape.js';
 const DIR = new URL('../crew/', import.meta.url); let files = null; const bodies = {}, N = 30;
-const unzip = (k) => fetch(new URL(k + '.bin.gz', DIR)).then((r) => { if (!r.ok) throw Error('crew ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }), get = () => files ||= Promise.all([fetch(new URL('bodies.json', DIR)).then((r) => r.json()), unzip('moves')]).then(([meta, bin]) => { moves(meta, bin); return meta; });
+const part = (k) => unzip(new URL(k + '.bin.gz', DIR)), get = () => files ||= Promise.all([fetch(new URL('bodies.json', DIR)).then((r) => r.json()), part('moves')]).then(([meta, bin]) => { moves(meta, bin); return meta; });
 const picture = async (k) => { const im = new Image(); im.src = new URL(k + '.webp', DIR).href; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 // the same person twice (two cleaners) shares one body and one picture
 const load = (k) => bodies[k] ||= (async () => {
-  const [meta, bin, tex] = await Promise.all([get(), unzip(k), picture(k)]), w = meta[k], [P, Q, U, B, W, I0, I1] = w.at, n = w.n, put = (g) => { for (const [name, arr, size, norm] of [['position', new Int16Array(bin, P, n * 3), 3], ['normal', new Int8Array(bin, Q, n * 3), 3, true], ['tuv', new Uint16Array(bin, U, n * 2), 2, true], ['bone', new Uint8Array(bin, B, n * 4), 4], ['pull', new Uint8Array(bin, W, n * 4), 4, true]]) g.setAttribute(name, new THREE.BufferAttribute(name === 'position' ? Float32Array.from(arr, (v) => v / 15000) : arr, size, !!norm)); return g; }, near = put(new THREE.BufferGeometry()), far = new THREE.BufferGeometry(); for (const a in near.attributes) far.setAttribute(a, near.attributes[a]);
+  const [meta, bin, tex] = await Promise.all([get(), part(k), picture(k)]), w = meta[k], [P, Q, U, B, W, I0, I1] = w.at, n = w.n, put = (g) => { for (const [name, arr, size, norm] of [['position', new Int16Array(bin, P, n * 3), 3], ['normal', new Int8Array(bin, Q, n * 3), 3, true], ['tuv', new Uint16Array(bin, U, n * 2), 2, true], ['bone', new Uint8Array(bin, B, n * 4), 4], ['pull', new Uint8Array(bin, W, n * 4), 4, true]]) g.setAttribute(name, new THREE.BufferAttribute(name === 'position' ? Float32Array.from(arr, (v) => v / 15000) : arr, size, !!norm)); return g; }, near = put(new THREE.BufferGeometry()), far = new THREE.BufferGeometry(); for (const a in near.attributes) far.setAttribute(a, near.attributes[a]);
   near.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, I0, w.i[0]), 1)); far.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, I1, w.i[1]), 1)); return { near, far, tex, fit: w.fit, who: { p: w.p, q: w.q, up: meta.bones } };
 })();
 const HEAD = `attribute vec2 tuv;attribute vec4 bone,pull;uniform vec4 uB[${N * 3}];varying vec2 vTU;
