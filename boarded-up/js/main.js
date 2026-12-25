@@ -4,6 +4,7 @@ import { Mirror, pack, slim, trim } from './sync.js';
 import { Room, clean } from './room.js';
 import { patch } from './patch.js';
 import { RAMP_WAVE } from './yard.js';
+import { MOST } from './swarm.js';
 import { Intel } from './intel.js';
 import * as pc from './panel.js';
 import * as pickr from './select.js';
@@ -23,7 +24,9 @@ const online = () => !!room, boss = () => !room || room.host, mine = () => sim?.
 
 const LITE = () => PHONE && read('bu-lite') === '1'; // off unless someone's phone struggles
 const ULTRA = () => !PHONE && read('bu-ultra') === '1'; // on only if someone with a strong graphics card asks for it
-let frames = 0, since = 0, meter = null; const count = () => { if (!ULTRA()) return; const t = performance.now(); frames++; if (!since) since = t; if (t - since < 1000) return; if (!meter) { meter = document.createElement('div'); meter.style.cssText = 'position:absolute;left:10px;bottom:8px;font:600 12px/1 system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:3'; meter.setAttribute('aria-hidden', 'true'); view.parentElement.append(meter); } meter.textContent = Math.round(frames * 1000 / (t - since)) + ' fps'; frames = 0; since = t; };
+// if this computer can't keep up with the big horde, fewer are let in, and more again once there's time to spare
+let slowT = 0, fastT = 0; const govern = (fps) => { const s = sim?.swarm; if (!s || document.hidden || app.wait) return; slowT = fps < 40 ? slowT + 1 : 0; fastT = fps > 52 ? fastT + 1 : 0; if (slowT >= 4) { sim.most = Math.max(900, Math.round(Math.min(sim.most, s.alive + 200) * 0.86)); slowT = 1; } else if (fastT >= 6 && sim.most < s.top) { sim.most = Math.min(s.top, Math.round(sim.most * 1.07 + 40)); fastT = 3; } app.room = sim.most; };
+let frames = 0, since = 0, meter = null; const count = () => { if (!ULTRA()) return; const t = performance.now(); frames++; if (!since) since = t; if (t - since < 1000) return; if (!meter) { meter = document.createElement('div'); meter.style.cssText = 'position:absolute;left:10px;bottom:8px;font:600 12px/1 system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:3'; meter.setAttribute('aria-hidden', 'true'); view.parentElement.append(meter); } const fps = Math.round(frames * 1000 / (t - since)); meter.textContent = fps + ' fps'; if (t - since < 2000) govern(fps); frames = 0; since = t; };
 
 // ---------- starting ----------
 function build(n, then) { // let the message paint before the heavy work
@@ -32,7 +35,7 @@ function build(n, then) { // let the message paint before the heavy work
 }
 function begin() {
   const n = 1 + Math.floor(Math.random() * 1e9), humans = online() ? room.s.players.filter((p) => p.on).map((p) => p.k) : [app.k], team = crew(humans); out = []; strikes = []; owed.clear(); if (online()) { room.team = team; room.phase('play'); room.net.broadcast({ t: 'start', seed: n, team, strikes: [] }); }
-  build(n, () => { sim = new Sim({ home: z.g.city.home, block: z.block, floor: z.floor, humans, team }); if (LITE()) sim.most = 240; else if (ULTRA() && !online()) sim.most = 1500; sim.you = sim.men.find((m) => m.k === (online() ? room.who(room.me).k : app.k)); z.attach(sim); });
+  build(n, () => { sim = new Sim({ home: z.g.city.home, block: z.block, floor: z.floor, humans, team }); if (LITE()) sim.most = 240; else if (ULTRA() && !online()) sim.swell(app.room || MOST); sim.you = sim.men.find((m) => m.k === (online() ? room.who(room.me).k : app.k)); z.attach(sim); });
 }
 function follower(m) { if (!Array.isArray(m.team) || !m.team.every((k) => KEYS.includes(k))) return quit('The host runs another version.'); build(m.seed, () => { sim = new Mirror(z.g.city.home, z.floor, m.team); sim.few = LITE(); sim.you = sim.men.find((q) => q.k === room.who(room.me)?.k); z.attach(sim); for (const [k] of m.strikes) sim.used[k] = (sim.used[k] || 0) + 1; const old = m.strikes.filter((q, i) => q[0] === 'moon' || i >= m.strikes.length - 14); for (const q of old) z.past(...q); if (old.length) z.run(5); }); }
 function quit(why = '') { room?.leave(); room = null; sim = null; app.at = 'menu'; app.error = why; app.busy = ''; app.strike = null; z?.pause(); draw(); }
@@ -51,7 +54,7 @@ async function net(how) {
 // ---------- doing things: straight into the rules here, or as a message to the host ----------
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 function act(m, a) {
-  if (a.t === 'move') { if (num(a.x) && num(a.z)) sim.move(m, a.x, a.z); } else if (a.t === 'skill') { if ([0, 1, 2].includes(a.i)) sim.skill(m, a.i); } else if (a.t === 'buy') { if (Object.hasOwn(GUNS, a.k)) sim.buy(m, a.k); } else if (a.t === 'up') sim.upgrade(m); else if (a.t === 'give') sim.give(m, giveStep(m.cash)); else if (a.t === 'train') sim.train(m, a.k); else if (a.t === 'build') sim.build(a.k); else if (a.t === 'send') { if (sim.rest > 0 || sim.queue.length < 900) sim.send(); }
+  if (a.t === 'move') { if (num(a.x) && num(a.z)) sim.move(m, a.x, a.z); } else if (a.t === 'skill') { if ([0, 1, 2].includes(a.i)) sim.skill(m, a.i); } else if (a.t === 'buy') { if (Object.hasOwn(GUNS, a.k)) sim.buy(m, a.k); } else if (a.t === 'up') sim.upgrade(m); else if (a.t === 'give') sim.give(m, giveStep(m.cash)); else if (a.t === 'train') sim.train(m, a.k); else if (a.t === 'build') sim.build(a.k); else if (a.t === 'send') { if (sim.rest > 0 || sim.queue.length < (sim.swarm ? 3500 : 900)) sim.send(); }
   else if (a.t === 'strike' && num(a.x) && num(a.z)) { const L = z.g.city.half, c = (v) => Math.max(-L, Math.min(L, v)); sim.strike(a.k, c(a.x), c(a.z), num(a.a) ? a.a : 0); }
 }
 function go(a) { if (!sim || sim.over) return; if (sim.remote) { room.net.send(a); if (a.t === 'move') { const m = mine(); m.tx = Math.max(-5.75, Math.min(5.75, a.x)); m.tz = Math.max(-4.25, Math.min(4.25, a.z)); } } else act(mine(), a); }

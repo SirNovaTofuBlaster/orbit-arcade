@@ -11,8 +11,9 @@ export async function loadFolk(aniso = 8) {
   return folk;
 }
 // extra: sculpted pieces that go on top (stumps, a riot shield)
+// near: 0 close up, 1 further out, 2 for when there are thousands
 export function bodyOf(f, near, extra) {
-  const [at, n, m] = f.lod[near ? 0 : 1], d = new DataView(f.bin, at, n * 16), e = extra ? extra.attributes.position.count : 0, N = n + e, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), C = new Float32Array(N * 3).fill(1), U = new Float32Array(N * 2), T = new Float32Array(N * 4), B = new Float32Array(N * 3), ix = new Uint16Array(m + (extra ? extra.index.count : 0));
+  const [at, n, m] = f.lod[near] || f.lod[1], d = new DataView(f.bin, at, n * 16), e = extra ? extra.attributes.position.count : 0, N = n + e, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), C = new Float32Array(N * 3).fill(1), U = new Float32Array(N * 2), T = new Float32Array(N * 4), B = new Float32Array(N * 3), ix = new Uint16Array(m + (extra ? extra.index.count : 0));
   for (let i = 0; i < n; i++) { const o = i * 16; for (let a = 0; a < 3; a++) { P[i * 3 + a] = d.getInt16(o + a * 2, true) / 16000; Q[i * 3 + a] = d.getInt8(o + 10 + a) / 127; } U[i * 2] = d.getUint16(o + 6, true) / 65535; U[i * 2 + 1] = d.getUint16(o + 8, true) / 65535; T[i * 4] = d.getUint8(o + 13); T[i * 4 + 1] = 9; const w = d.getUint8(o + 14); B[i * 3] = w >> 4; B[i * 3 + 1] = w & 15; B[i * 3 + 2] = d.getUint8(o + 15) / 255; }
   ix.set(new Uint16Array(f.bin, at + n * 16, m));
   if (extra) { const a = extra.attributes; Q.set(a.normal.array, n * 3); C.set(a.color.array, n * 3); T.set(a.tag.array, n * 4); for (let i = 0; i < e; i++) { const b = a.tag.array[i * 4], j = joint(f.rig, b); for (let q = 0; q < 3; q++) P[(n + i) * 3 + q] = a.position.array[i * 3 + q] + j[q]; B.set([b, b, 1], (n + i) * 3); } for (let i = 0; i < extra.index.count; i++) ix[m + i] = extra.index.array[i] + n; }
