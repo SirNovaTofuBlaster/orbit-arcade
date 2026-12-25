@@ -25,6 +25,9 @@ export function bench(keys, cx, cz, turn = 0) {
   return { solid: weld([solid]).applyMatrix4(M), guns, slots };
 }
 
+// where somebody can walk between all that: a map of the floor in quarter metres, 1 where something stands. The cleaner finds his way with it
+export const WALK = { n: 52, d: 40, up: null, low: null };
+function clutter(list) { const { n, d } = WALK, a = new Uint8Array(n * d); for (const g of list.flat(9).filter(Boolean)) { const p = g.attributes.position.array, x = g.index?.array, c = x ? x.length : p.length / 3; for (let i = 0; i < c; i += 3) { let x0 = 9, x1 = -9, z0 = 9, z1 = -9, y0 = 9, y1 = -9; for (let k = 0; k < 3; k++) { const o = (x ? x[i + k] : i + k) * 3; x0 = Math.min(x0, p[o]); x1 = Math.max(x1, p[o]); z0 = Math.min(z0, p[o + 2]); z1 = Math.max(z1, p[o + 2]); y0 = Math.min(y0, p[o + 1]); y1 = Math.max(y1, p[o + 1]); } if (y1 < 0.3 || y0 > 1.5) continue; for (let u = Math.max(0, Math.floor((x0 - 0.02) * 4 + n / 2)); u <= Math.min(n - 1, Math.floor((x1 + 0.02) * 4 + n / 2)); u++) for (let v = Math.max(0, Math.floor((z0 - 0.02) * 4 + d / 2)); v <= Math.min(d - 1, Math.floor((z1 + 0.02) * 4 + d / 2)); v++) a[u + v * n] = 1; } } return a; }
 export function den(loose) {
   const l = [], guns = [];
   // war table: a map of the city, a radio, mugs and sidearms
@@ -47,7 +50,7 @@ export function den(loose) {
   // what a siege leaves behind: spent brass, plaster, paper
   for (let i = 0; i < 230; i++) { const near = any([[-3.6, -4.2], [3.6, -4.2], [-3.9, 4.1], [3.9, 4.1], [-5.7, -2.4], [-5.7, 2.4], [5.7, -2.4], [5.7, 2.4], [0, 4]]); l.push(rod(near[0] + rnd(-1, 1) * rnd(0, 1.1), 0.075, near[1] + rnd(-1, 1) * rnd(0, 0.9), 0.016, 0.016, 0.075, BRASS, { rx: PI / 2, ry: rnd(0, 3), n: 4 })); } for (let i = 0; i < 26; i++) l.push(brick(rnd(-5.8, 5.8), 0.075, rnd(-4.4, 4.4), rnd(0.05, 0.2), 0.03, rnd(0.05, 0.16), any(['#b9b4a4', '#8f7a66', '#9a5a45']), { ry: rnd(0, 3) })); for (let i = 0; i < 9; i++) l.push(brick(rnd(-3, 1.5), 0.092, rnd(-2.4, 2.6), 0.2, 0.006, 0.28, '#d6d0be', { ry: rnd(0, 3) }));
   const [a, b] = [Object.keys(GUNS2).slice(0, 7), Object.keys(GUNS2).slice(7)], B1 = loose ? bench(a, 0.2, -1.75) : bench(a, 0.25, -2.45), B2 = bench(b, loose ? -2.05 : -3, 2.45); l.push(B1.solid, B2.solid); guns.push(...B1.guns, ...B2.guns);
-  return loose ? { list: l, guns, slots: [...B1.slots, ...B2.slots] } : { solid: weld([l]), guns, slots: [...B1.slots, ...B2.slots] };
+  WALK[loose ? 'low' : 'up'] = clutter(l); return loose ? { list: l, guns, slots: [...B1.slots, ...B2.slots] } : { solid: weld([l]), guns, slots: [...B1.slots, ...B2.slots] };
 }
 // things on the inside of the tall walls: [between windows], drawn only when that wall is up
 export const pinned = () => { const z = [brick(-6.33, 1.12, -0.35, 0.02, 0.85, 1.15, '#cfc49c')]; for (let i = 0; i < 6; i++) z.push(brick(-6.318, 1.12, -0.82 + i * 0.19, 0.008, 0.8, 0.015, '#8f8a70')); for (let i = 0; i < 4; i++) z.push(brick(-6.318, 0.86 + i * 0.18, -0.35, 0.008, 0.015, 1.1, '#8f8a70')); z.push(brick(-6.31, 1.15, -0.3, 0.012, 0.02, 0.72, '#d8332a', { rx: 0.5 }), brick(-6.31, 1.2, -0.45, 0.012, 0.02, 0.5, '#d8332a', { rx: -0.7 }), ball(-6.3, 1.3, -0.6, 0.03, '#d8332a'), ball(-6.3, 1.0, -0.02, 0.03, '#d8332a')); for (const [y, u, c] of [[1.42, 0.62, '#e8e2cf'], [1.08, 0.75, '#efe6b4'], [1.3, 1.02, '#e8e2cf']]) z.push(brick(-6.325, y, u, 0.012, 0.24, 0.19, c, { rx: rnd(-0.15, 0.15) })); const n = []; for (let i = 0; i < 17; i++) n.push(brick(1.75 + (i % 6) * 0.07 + Math.floor(i / 6) * 0.5 * 0, 1.62 - Math.floor(i / 6) * 0.24, -4.83, 0.016, 0.17, 0.012, '#37302a', { rz: i % 6 === 5 ? 1.0 : rnd(-0.08, 0.08) })); return { left: z, back: n }; };
