@@ -30,7 +30,7 @@ const POOL = `{float ww=uFw*(1.-riv);
   float pat=n2(p*.17)*.55+n2(p*.55+uTime*.05)*.45,fa=fl.g*(1.-riv)*smoothstep(.22,.72,pat+fl.g*.12),lace=mix(wv.w,.42,smoothstep(.05,.2,ntx)),F=smoothstep(.98-fa*.7,1.34-fa*.5,lace+.1)*min(1.,fa*1.6),edge=(1.-smoothstep(.06,.30,dp))*smoothstep(.02,.1,dp)*(.04+.45*min(1.,sp*.4))*(1.-riv);F=clamp(max(F,edge*smoothstep(.35,.8,lace)),0.,.9);c=mix(c,vec3(.31,.30,.27),F);
   float r2=pow(.010+wv.z*1.2,.25);diffuseColor.rgb=mix(diffuseColor.rgb,c,ww);roughnessFactor=mix(roughnessFactor,mix(clamp(r2,.3,.62),.85,F),ww);metalnessFactor*=1.-ww;glow*=1.-ww;
 #ifdef FINE
-  float rf=(1.-smoothstep(.02,.055,ntx))*uWetness*calm;if(rf>0.)for(int k=0;k<2;k++){vec2 q=p*(k==0?1.3:2.2)+float(k)*7.3,i=floor(q),z=fract(q)-.5;float hh=h1(vec3(i,9.)),t=fract(uClock*.9+hh);vec2 d=z-(vec2(h1(vec3(i,1.)),h1(vec3(i,2.)))-.5)*.5;float l=length(d);sl2+=d/max(l,.01)*sin((l-t*.45)*46.)*(1.-smoothstep(0.,.08,abs(l-t*.45)))*(1.-t)*.30*rf;}
+  float rf=(1.-smoothstep(.02,.055,ntx))*uRain*calm;if(rf>0.)for(int k=0;k<2;k++){vec2 q=p*(k==0?1.3:2.2)+float(k)*7.3,i=floor(q),z=fract(q)-.5;float hh=h1(vec3(i,9.)),t=fract(uClock*.9+hh);vec2 d=z-(vec2(h1(vec3(i,1.)),h1(vec3(i,2.)))-.5)*.5;float l=length(d);sl2+=d/max(l,.01)*sin((l-t*.45)*46.)*(1.-smoothstep(0.,.08,abs(l-t*.45)))*(1.-t)*.30*rf;}
   uH*=1.-ww;uRefl*=1.-ww;uWat=ww*(1.-F*.85);
 #endif
   bump=normalize(mix(bump,normalize(vec3(-sl2.x,1.,-sl2.y)),ww));}}`;
