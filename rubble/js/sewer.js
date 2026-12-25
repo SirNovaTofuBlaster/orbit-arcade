@@ -1,0 +1,26 @@
+// What a big hole in a street lays bare: the sewers and water mains under it. Everything is worked out from where the hole is,
+// so every player sees the same. Also the shape of a crater, exactly as the ground shader draws it, so water lies where it should.
+const fr = (v) => v - Math.floor(v), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+const h1 = (x, y, z) => { x = fr(x * 0.1031); y = fr(y * 0.103); z = fr(z * 0.0973); const d = x * (y + 33.33) + y * (z + 33.33) + z * (x + 33.33); return fr((x + d + y + d) * (z + d)); };
+const n2 = (x, y) => { const i = Math.floor(x), k = Math.floor(y); let u = x - i, v = y - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = h1(i, k, 1), b = h1(i + 1, k, 1), c = h1(i, k + 1, 1), d = h1(i + 1, k + 1, 1); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; };
+const fb = (x, y) => { let s = 0, a = 0.5; for (let i = 0; i < 4; i++) { s += a * n2(x, y); x = x * 2.03 + 17; y = y * 2.03 + 17; a *= 0.5; } return s; };
+export const seedOf = (x, z, k = 0) => fr(Math.sin(Math.round(x * 10) * 1.29898 + Math.round(z * 10) * 7.8233 + k * 3.7) * 43758.5453);
+// how deep (down) the hole is at an offset from its middle, and how high its rim
+export function bowl(qx, qz, r, deep, sd) { const d = Math.hypot(qx, qz), e = Math.max(d, 0.001), dx = qx / e, dz = qz / e; if (d > r * 1.9) return [0, 0]; const wob = fb(dx * 2.2 + sd, dz * 2.2 + sd) * 0.5 + fb(qx * 0.35 + sd, qz * 0.35 + sd) * 0.25 - 0.36, k = d / r * (1 + wob * 0.55); let b = clamp(1 - k * k, 0, 1); b += (ss(0, 0.75, b) - b) * 0.45; return [deep * b * (1 + 0.1 * (fb(qx * 0.8 + sd, qz * 0.8 + sd) - 0.5)), deep * 0.26 * Math.exp(-(((k - 1.1) / 0.17) ** 2)) * (0.7 + 0.7 * n2(dx * 5 + sd, dz * 5 + sd))]; }
+
+export const DEEP = 5, MOST = 14, LIE = -3; // how deep a hole must be, how many pipes in the whole city, how far down they lie
+export function lay(w, x, z, r, deep) {
+  const C = w.c, list = w.pipes, H = C.home, S = (k) => seedOf(x, z, k), bed = (a, b) => { const o = w.ri(a, b); return o < 0 ? 0 : w.gnd[o]; }, home = (a, b) => H && Math.max(Math.abs(a - H.x) - 6.5, Math.abs(b - H.z) - 5) < 11, big = clamp(0.85 + r * 0.013, 1, 1.45);
+  for (let i = list.length - 1; i >= 0; i--) { const p = list[i]; if (Math.hypot(p.x - x, p.z - z) < r * 0.95) cut(w, i); } // this blast took them with it
+  const wall = (dx, dz, ox, oz, y) => { for (let s = r * 0.3; s < r * 1.6; s += 0.5) if (bed(x + ox + dx * s, z + oz + dz * s) > y) return s; return 0; }, ok = (a, b, dx, dz, y) => !home(a, b) && bed(a + dx * 3, b + dz * 3) > y + big && bed(a + dx * 6, b + dz * 6) > y + big && (C.dryAll || C.river(a + dx * 6, b + dz * 6) > 1.3) && !list.some((p) => p.kind < 2 && Math.hypot(p.x - a, p.z - b) < 7);
+  // sewers run under the streets
+  const at = []; for (const v of [0, 1]) for (const [c] of C.roads) { const off = c - (v ? x : z); if (Math.abs(off) > r * 0.62) continue; for (const s of [-1, 1]) at.push(v ? [0, s, off, 0] : [s, 0, 0, off]); } at.sort((a, b) => seedOf(x + a[2], z + a[3], a[0] * 2 + a[1]) - seedOf(x + b[2], z + b[3], b[0] * 2 + b[1])); for (let i = 0; i < 6; i++) { const a = (i / 6 + S(1) * 0.16) * 6.2832; at.push([Math.cos(a), Math.sin(a), 0, 0]); }
+  const want = r > 25 ? 4 : r > 13 ? 3 : 2, made = []; for (const [dx, dz, ox, oz] of at) { if (made.length >= want) break; const y = LIE + (seedOf(ox, oz, 5) - 0.5) * 0.7, s = wall(dx, dz, ox, oz, y - 0.3); if (!s) continue; const a = x + ox + dx * s, b = z + oz + dz * s; if (!ok(a, b, dx, dz, y)) continue; const k = seedOf(a, b, 7), out = 2.1 + k * 1.5; const p = { kind: made.length % 2, x: a - dx * out, y, z: b - dz * out, dx: -dx, dz: -dz, R: big * (0.86 + k * 0.28), k, flow: 1 }; made.push(p); list.push(p); }
+  // one or two broken lengths lying in the hole, and snapped water mains nearer the surface
+  for (let i = 0; i < (r > 25 ? 3 : 1); i++) { const a = S(20 + i) * 6.2832, d = r * (r > 60 ? 0.68 + 0.1 * S(30 + i) : 0.42 + 0.22 * S(30 + i)), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (!home(px, pz)) list.push({ kind: 2, x: px, y: bed(px, pz) + big * 0.62, z: pz, dx: Math.cos(a + 1.1 + S(40 + i)), dz: Math.sin(a + 1.1 + S(40 + i)), tip: (S(50 + i) - 0.5) * 0.5, R: big, k: S(60 + i), flow: 0 }); }
+  for (let i = 0; i < 2; i++) { const a = (S(70) + 0.31 + i * 0.47) * 6.2832, dx = Math.cos(a), dz = Math.sin(a), s = wall(dx, dz, 0, 0, -1.3); if (s && ok(x + dx * s, z + dz * s, dx, dz, -2.6)) list.push({ kind: 3, x: x + dx * (s - 1.1), y: -1.05, z: z + dz * (s - 1.1), dx: -dx, dz: -dz, R: 0.17, k: S(80 + i), flow: 1, t: 0 }); }
+  // enough dirty water to make a pool in about a minute and a half
+  const low = bed(x, z), up = Math.min(-low * (r > 60 ? 0.45 : 0.34), r > 60 ? 6.6 : 4.4), to = Math.min(low + up, LIE - big - 0.3), pool = Math.max(0, to - low), vol = 3.1416 * r * r * pool * pool / (2 * Math.max(1, -low)) * 1.3; if (pool > 0.3) for (const p of made) p.feed = w.flood.feed(p.x + p.dx * 1.6, p.z + p.dz * 1.6, clamp(vol / made.length / 85, 0.6, 60), to, w.ri(x, z));
+  while (list.length > MOST + 8) cut(w, 0); w.laid = (w.laid || 0) + 1;
+}
+function cut(w, i) { const p = w.pipes[i]; if (p.feed) w.flood.feeds.splice(w.flood.feeds.indexOf(p.feed), 1); w.pipes.splice(i, 1); w.laid = (w.laid || 0) + 1; }

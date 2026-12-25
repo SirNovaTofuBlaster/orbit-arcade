@@ -27,7 +27,7 @@ const walk = (H) => `float rn=floor(mix(4.,uPom.x,clamp(rk,0.,1.))),rd=0.,rs=1./
 const shade = (H) => `if(uPom.y>.5&&rk>.5){float o=0.,h0=rh;vec2 P1=P;for(int i=1;i<=6;i++){if(float(i)>uPom.y)break;float t=float(i)/uPom.y;t*=t;P=P1+lit*t*(1.-h0);float r=h0+t*(1.-h0);o=max(o,(${H}-r-.03)*(1.35-t)*4.);}P=P1;rSh=1.-clamp(o,0.,1.)*.75*min(1.,rk-.5);}`;
 
 const WALL = `{vec2 P0=q+vec2(sd*3.,0.);float rs2=L>3.5?.42:.5,dm2=L<.5?.050:L<2.5?.048:L<3.5?.018:L<5.5?.115:.075;
-  float rk=dm2*.8/uPx-.35,lod=max(0.,log2(uPx*rs2*${PX}.)),hs=dFdx(P0.x);vec3 rT,rB,rN=normalize(vLN/max(vSz,vec3(1e-3)));bool xf=abs(vLN.x)>abs(vLN.z);
+  float rk=dm2*.8/uPx-.35,lod=max(0.,log2(uPx*rs2*${PX}.));vec3 rT,rB,rN=normalize(vLN/max(vSz,vec3(1e-3)));bool xf=abs(vLN.x)>abs(vLN.z);
   rT=xf?vec3(0.,0.,1.):vec3(1.,0.,0.);rB=L>3.5?normalize(xf?vec3(-sign(vLN.x)*.5*vSz.x,vSz.y,0.):vec3(0.,vSz.y,-sign(vLN.z)*.5*vSz.z)):vec3(0.,1.,0.);
   vec3 el=vec3(dot(vR0,uEye),dot(vR1,uEye),dot(vR2,uEye));vec2 gx=dFdx(P0),gy=dFdy(P0);vec2 PF=P0;
   if(rk>0.&&uPom.x>.5){vec2 go=vec2(dot(el,rT),dot(el,rB))/max(dot(el,rN),.18)*dm2*rs2;${walk('textureLod(tReal,vec3(P,L),lod).a')}
@@ -37,8 +37,8 @@ const WALL = `{vec2 P0=q+vec2(sd*3.,0.);float rs2=L>3.5?.42:.5,dm2=L<.5?.050:L<2
   if(uPx<.05){float e=max(1.3/${PX}.,uPx*rs2*.8);vec2 G=vec2(textureLod(tReal,vec3(PF+vec2(e,0.),L),lod).a-textureLod(tReal,vec3(PF-vec2(e,0.),L),lod).a,textureLod(tReal,vec3(PF+vec2(0.,e),L),lod).a-textureLod(tReal,vec3(PF-vec2(0.,e),L),lod).a)*dm2*rs2/(2.*e);
     G=clamp(G,-1.6,1.6)*(1.-smoothstep(.025,.05,uPx));vec3 b=-(G.x*rT+G.y*rB);uB=vR0*b.x+vR1*b.y+vR2*b.z;x.rgb*=mix(1.,.62+.5*x.a,L<3.5?.6:.35);}}`;
 
-const GROUND = `float rOn=0.,rH=.5;if(uRel>.5&&uPx<.075&&rgh>.5&&o<0.){vec2 w0=vW.xz,Xr=road(w0.x),Zr=road(w0.y);vec3 c0=diffuseColor.rgb;float dug=smoothstep(.12,.5,sc.b),onr=max(step(abs(Xr.x),Xr.y),step(abs(Zr.x),Zr.y)),gs=smoothstep(1.06,1.25,c0.g/max(c0.r,.001))*(1.-onr)*(1.-dug),ex=min(abs(Xr.x)-Xr.y,abs(Zr.x)-Zr.y);
-  float slab=(1.-onr)*(1.-gs)*(1.-dug)*step(.28,ex)*step(ex,1.78),tar=(1.-dug)*(1.-gs)*(1.-slab),deep=dug*smoothstep(.25,.75,n2(w0*.5+3.)*.6+min(1.,sc.r*.5));vec4 mk=vec4(tar,slab,gs+dug-deep,deep);float am=dot(mk,vec4(.026,.055,.10,.24));
+const GROUND = `float rOn=0.,rH=.5;if(uRel>.5&&uPx<.075&&riv<.5&&o<0.){vec2 w0=wb,Xr=road(w0.x),Zr=road(w0.y);vec3 c0=diffuseColor.rgb;float onr=max(step(abs(Xr.x),Xr.y),step(abs(Zr.x),Zr.y)),dug=max(gone,smoothstep(.2,.6,sc.b)*(1.-onr)),gs=smoothstep(1.06,1.25,c0.g/max(c0.r,.001))*(1.-onr)*(1.-dug),ex=min(abs(Xr.x)-Xr.y,abs(Zr.x)-Zr.y);
+  float pave=(1.-onr)*(1.-gs)*(1.-dug)*step(.28,ex)*step(ex,1.78),tar=(1.-dug)*(1.-gs)*(1.-pave),deep=dug*smoothstep(.25,.75,n2(w0*.5+3.)*.6+min(1.,sc.r*.5));vec4 mk=vec4(tar,pave,gs+dug-deep,deep);float am=dot(mk,vec4(.026,.055,.10,.24));
   float rk=am*.8/uPx-.35,lod=max(0.,log2(uPx*${PX}./3.));vec2 P0=w0/3.;vec2 go=uEye.xz/uEye.y*am/3.;
   if(deep>.5){P0*=.8;}
   if(uPom.x>.5&&rk>0.){${walk('dot(textureLod(tRel,P,lod),mk)')}vec3 K=keyAt(vUW);vec2 lit=K.xz/max(K.y,.22)*am/3.;${shade('dot(textureLod(tRel,P,lod),mk)')}P0=P;rH=rh;}else rH=dot(textureLod(tRel,P0,lod),mk);
@@ -57,9 +57,10 @@ export function deepen(f, kind, plain) {
   const wall = kind === 'wall', ground = kind === 'ground', home = !kind && plain; f = swap(f, 'void main() {', `${KEY}${wall ? VERT.head : ''}${ground ? 'uniform sampler2D tRel;uniform float uRel;' : ''}${home ? 'uniform sampler2DArray tReal;uniform float uReal;uniform vec3 uAvg[8];' : ''}\nvoid main() {vec3 uB=vec3(0.);float rSh=1.;`);
   if (wall) { f = swap(f, 'vec4 x=texture(tReal,vec3(q+vec2(sd*3.,0.),L));', `vec4 x;${WALL}`); f = swap(f, 'uH=(x.a-.5)*am*(1.-smoothstep(.01,.05,max(fwidth(q.x),fwidth(q.y))));', ''); f = swap(f, 'uH*=1.-win;', 'uH*=1.-win;uB*=1.-win;rSh=mix(rSh,1.,win);'); }
   if (ground) {
-    f = swap(f, '{vec2 g=vW.xz,X=road(g.x)', `${GROUND}{vec2 g=vW.xz,X=road(g.x)`); f = swap(f, 'smoothstep(.52,.60,big+', 'smoothstep(.52,.60,big+(.5-rH)*.16*rOn+'); // water lies in the low places first
+    f = swap(f, '{vec2 g=w,X=road(wb.x)', `${GROUND}{vec2 g=w,X=road(wb.x)`); f = swap(f, 'smoothstep(.52,.60,big+', 'smoothstep(.52,.60,big+(.5-rH)*.16*rOn+'); // water lies in the low places first
     f = swap(f, 'c*=mix(1.,.62+.8*sp,fine*.75)', 'c*=mix(1.,.62+.8*sp,fine*.75*(1.-.75*rOn))'); f = swap(f, 'uH+=sp*.006*fine;}\n        else if', 'uH+=sp*.006*fine*(1.-rOn);}\n        else if'); f = swap(f, 'roughnessFactor=mix(mix(roughnessFactor,.42,wet),.05,pd);', 'uB*=1.-pd;rSh=mix(rSh,1.,pd);roughnessFactor=mix(mix(roughnessFactor,.42,wet),.05,pd);');
   }
+  if (ground) f = swap(f, 'uH*=1.-ww;', 'uH*=1.-ww;uB*=1.-ww;rSh=mix(rSh,1.,ww);'); // standing water is flat
   if (home) f = swap(f, '#include <normal_fragment_begin>', `${HOME}\n#include <normal_fragment_begin>`);
   f = swap(f, '#include <clearcoat_normal_fragment_begin>', 'normal=normalize(normal+(viewMatrix*vec4(uB,0.)).xyz);\n#include <clearcoat_normal_fragment_begin>');
   return swap(f, '#include <lights_fragment_end>', 'reflectedLight.directDiffuse*=rSh;reflectedLight.directSpecular*=rSh;\n#include <lights_fragment_end>');
