@@ -68,4 +68,3 @@ export function person(k, real, plain) {
   } : null).catch((e) => console.warn('crew', e));
   return me;
 }
-export const ORDER = LADDER;
