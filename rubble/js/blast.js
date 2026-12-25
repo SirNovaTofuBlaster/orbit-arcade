@@ -83,7 +83,7 @@ export function create(canvas, opt = {}) {
       for (let k = z0; k < z1; k++) for (let i = x0, c = x0 + k * n; i < x1; i++, c++) {
         const o = c * 4; if (src[c]) { a[o] = SEA; a[o + 1] = a[o + 2] = a[o + 3] = 0; continue; } const d = h[c]; if (d > 0.02) { const e = d > 0.12 ? d : 0.12, l = (i ? qx[c - 1] : 0) + qx[c], u = (k ? qz[c - n] : 0) + qz[c]; a[o] = half(bed[c] + d); a[o + 1] = f[c] ? half(f[c]) : 0; a[o + 2] = l ? half(clamp(l / 2 / e, -14, 14)) : 0; a[o + 3] = u ? half(clamp(u / 2 / e, -14, 14)) : 0; continue; }
         let s = 0, w = 0, g = 0; if (i && k && i < n - 1 && k < n - 1) for (let q = 0; q < 8; q++) { const e = c + (q < 3 ? q - 1 - n : q < 5 ? (q - 3) * 2 - 1 : q - 6 + n); if (h[e] > 0.02) { s += bed[e] + h[e]; g += f[e]; w++; } } // carry the surface on a little way under the bank, so the shoreline falls where the ground rises through it
-        a[o] = half(w ? (wall[c] ? s / w : Math.min(s / w, bed[c] - 0.03)) : bed[c] - 0.8); a[o + 1] = w ? half(g / w) : 0; a[o + 2] = a[o + 3] = 0;
+        a[o] = half(w ? (wall[c] ? s / w : Math.min(s / w, bed[c] - 0.03)) : bed[c] - 2.4); a[o + 1] = w ? half(g / w) : 0; a[o + 2] = a[o + 3] = 0;
       }
     } if (any) uni.tFlood.value.needsUpdate = true;
   }
