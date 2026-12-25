@@ -1,4 +1,5 @@
 import { create } from './view.js';
+import { arm } from '../../rubble/js/ultra.js';
 import { Sim, crew, GUNS, LADDER, STRIKES, WORKS, PERKS, PLACES, CLASSES, FULL, placeOf, priceOf, topOf, opens, shown, perkCost, perksOpen, perksSoon, giveStep, upPrice } from './sim.js';
 import { Mirror, pack, slim, trim } from './sync.js';
 import { Room, clean } from './room.js';
@@ -28,7 +29,7 @@ let frames = 0, since = 0, meter = null; const count = () => { if (!ULTRA()) ret
 // ---------- starting ----------
 function build(n, then) { // let the message paint before the heavy work
   app.at = 'play'; app.wait = 'Building the city'; app.strike = null; app.open = false; app.news = []; sim = null; intel.reset(); app.intel = false; seed = n; awake(); draw();
-  setTimeout(() => { try { if (!z) { z = create(view, { seed: n, lite: LITE(), ultra: ULTRA(), phone: PHONE, onEvent: heard, onFrame: (q) => { count(); follow(q); } }); z.look(36); z.start(); } else z.load(n); } catch (e) { console.error(e); app.no3d = true; app.wait = ''; return draw(); } z.aim(null); then(); app.wait = ''; draw(); view.focus({ preventScroll: true }); }, 60);
+  setTimeout(async () => { try { if (!z) { if (ULTRA()) await arm(); z = create(view, { seed: n, lite: LITE(), ultra: ULTRA(), phone: PHONE, onEvent: heard, onFrame: (q) => { count(); follow(q); } }); z.look(36); z.start(); } else z.load(n); } catch (e) { console.error(e); app.no3d = true; app.wait = ''; return draw(); } z.aim(null); then(); app.wait = ''; draw(); view.focus({ preventScroll: true }); }, 60);
 }
 function begin() {
   const n = 1 + Math.floor(Math.random() * 1e9), humans = online() ? room.s.players.filter((p) => p.on).map((p) => p.k) : [app.k], team = crew(humans); out = []; strikes = []; owed.clear(); if (online()) { room.team = team; room.phase('play'); room.net.broadcast({ t: 'start', seed: n, team, strikes: [] }); }

@@ -3,16 +3,16 @@
 import * as THREE from '../../shared/vendor/three-kit.js';
 import { surfaces, realWalls } from './trim.js';
 import { COMMON, WAVES } from './look.js';
-import { relief, deepen, VERT } from './depth.js';
-import { bounce, GIHEAD, GILIT } from './gi.js';
-import { Weather } from './weather.js';
-import { Governor } from './far.js';
+// these are fetched only when Ultra is on, so nobody else downloads them: a game calls arm() before it starts an Ultra view
+let relief, deepen, VERT, bounce, GIHEAD, GILIT, Weather, Governor, kit = null;
+export const arm = () => (kit ||= Promise.all(['depth', 'gi', 'weather', 'far'].map((n) => import(`./${n}.js`))).then(([d, g, w, f]) => { ({ relief, deepen, VERT } = d); ({ bounce, GIHEAD, GILIT } = g); Weather = w.Weather; Governor = f.Governor; }));
+if (globalThis.document && !document.querySelector('script[type=module][src]')) await arm(); // test pages, which have no game script
 const TAU = Math.PI * 2, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), LM = 1024, MOST = 1400, SPOTS = 4;
 const paint = (g, c) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
 
 // what every surface gets: the small lights, rain on it, fine grain
-const HEAD = `varying vec3 vUW,vUL;uniform sampler2D uLA,uLB;uniform vec3 uLM,uEye;uniform vec4 uHome;uniform float uClock,uWetness,uRain;`;
-const uLIT = `{vec2 lu=(vUW.xz-uLM.xy)*uLM.z+.5;if(lu.x>0.&&lu.x<1.&&lu.y>0.&&lu.y<1.){vec4 la=texture2D(uLA,lu),lb=texture2D(uLB,lu);la.rgb*=1./(1.+max(la.r,max(la.g,la.b))*.085);vec3 uN=normalize((vec4(normal,0.)*viewMatrix).xyz),Ld=lb.xyz/max(length(lb.xyz),1e-4);float foc=clamp(length(lb.xyz)/max(lb.w,1e-4),0.,1.),hf=exp(-max(0.,vUW.y-4.5)*.14);
+const HEAD = `varying vec3 vUW,vUL;uniform sampler2D uLA;uniform vec3 uLM,uEye;uniform vec4 uHome;uniform float uClock,uWetness,uRain;`;
+const uLIT = `{vec2 lu=(vUW.xz-uLM.xy)*uLM.z+.5;if(lu.x>0.&&lu.x<1.&&lu.y>0.&&lu.y<1.){vec4 la=texture2D(uLA,lu),lb=lbAt(lu);la.rgb*=1./(1.+max(la.r,max(la.g,la.b))*.085);vec3 uN=normalize((vec4(normal,0.)*viewMatrix).xyz),Ld=lb.xyz/max(length(lb.xyz),1e-4);float foc=clamp(length(lb.xyz)/max(lb.w,1e-4),0.,1.),hf=exp(-max(0.,vUW.y-4.5)*.14);
   float nl=mix(.45,max(0.,dot(uN,Ld)),foc*.85);reflectedLight.directDiffuse+=la.rgb*nl*hf*material.diffuseColor*.3183;
   vec3 hh=normalize(Ld+uEye);float sp=pow(max(0.,dot(uN,hh)),mix(160.,6.,roughnessFactor));reflectedLight.directSpecular+=la.rgb*sp*hf*foc*(1.-roughnessFactor)*.22;}}`;
 
@@ -128,7 +128,7 @@ export function ultra(renderer, scene, city0) {
       // the flames themselves light things
       const list = fx.list, step = Math.max(1, Math.floor(list.length / 700)); for (let i = tick % step; i < list.length; i += step) { const p = list[i], s = p.size + p.grow * (1 - Math.exp(-p.age * 1.4)); if (p.t > 0.45) put(p.x, Math.max(0.5, p.y), p.z, Math.min(16, p.t * p.t * s * s * 1.1 * step * p.a), 2.5 + Math.min(9, s * 5), 1, 0.42, 0.1); else if (p.c[0] + p.c[1] + p.c[2] > 4) put(p.x, Math.max(0.3, p.y), p.z, 0.35 * step, 2.6, ...p.c.map((v) => Math.min(8, v) * 0.3)); }
       for (const f of fires) put(f[0], f[1], f[2], f[3] * (0.85 + 0.3 * Math.sin(t * 17 + f[0] * 3) * Math.sin(t * 11 + f[2])), f[4], ...(f[5] || [1, 0.42, 0.12])); extra?.(put);
-      hearth.shadow.needsUpdate = tick % 3 === 0; lg.instanceCount = ln; for (const a of [la, lb]) { a.clearUpdateRanges(); a.addUpdateRange(0, ln * 4); a.needsUpdate = true; } const auto = renderer.autoClear, al = renderer.getClearAlpha(), live = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false; renderer.setRenderTarget(lm); renderer.setClearAlpha(0); renderer.autoClear = false; renderer.clear(); renderer.render(ls, oc); renderer.setClearAlpha(al); renderer.autoClear = auto; renderer.setRenderTarget(null); renderer.shadowMap.needsUpdate = live; gi.step(view, world, { spots, boom, hearth, scene, ground: soil }); if (tick % 20 === 1) scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) dress(m); });
+      hearth.shadow.needsUpdate = tick % 3 === 0; lg.instanceCount = ln; for (const a of [la, lb]) { a.clearUpdateRanges(); a.addUpdateRange(0, ln * 4); a.needsUpdate = true; } const auto = renderer.autoClear, al = renderer.getClearAlpha(), live = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false; renderer.setRenderTarget(lm); renderer.setClearAlpha(0); renderer.autoClear = false; renderer.clear(); renderer.render(ls, oc); renderer.setClearAlpha(al); renderer.autoClear = auto; renderer.setRenderTarget(null); renderer.shadowMap.needsUpdate = live; gi.step(view, world, { spots, boom, hearth, scene, ground: soil }); gi.share(); if (tick % 20 === 1) scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) dress(m); });
     },
     // after it: shade, beams and mirrors on top
     finish(main, cam) {

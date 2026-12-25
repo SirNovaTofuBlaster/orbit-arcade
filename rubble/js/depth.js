@@ -4,22 +4,25 @@
 //   walls and roofs   real/height.webp (photographed, already loaded by trim.js)
 //   ground            real/ground.webp, four height maps in one picture's four channels: tarmac, paving, earth, broken rock
 import * as THREE from '../../shared/vendor/three-kit.js';
+import { waveTile } from './look.js';
 const PX = 512, SPOTS = 4;
 
 export function relief(U) {
-  const t0 = new THREE.DataTexture(new Uint8Array(4).fill(128), 1, 1); t0.needsUpdate = true;
-  Object.assign(U, { tRel: { value: t0 }, uRel: { value: 0 }, uPx: { value: 0.03 }, uPom: { value: new THREE.Vector2(12, 5) }, uMoon: { value: new THREE.Vector4(-0.5, 0.72, 0.42, 1) }, uSp: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) } });
+  const t0 = new THREE.DataArrayTexture(new Uint8Array(8).fill(128), 1, 1, 2); t0.needsUpdate = true;
+  Object.assign(U, { tRel: { value: t0 }, uRel: { value: 0 }, uEnv: { value: 0.2 }, uPx: { value: 0.03 }, uPom: { value: new THREE.Vector2(12, 5) }, uMoon: { value: new THREE.Vector4(-0.5, 0.72, 0.42, 1) }, uSp: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) } });
   const im = new Image(); im.src = new URL('../real/ground.webp', import.meta.url).href;
   im.decode().then(() => {
-    const c = document.createElement('canvas'); c.width = PX * 4; c.height = PX; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const a = x.getImageData(0, 0, PX * 4, PX).data, d = new Uint8Array(PX * PX * 4);
+    const c = document.createElement('canvas'); c.width = PX * 4; c.height = PX; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const a = x.getImageData(0, 0, PX * 4, PX).data, d = new Uint8Array(PX * PX * 8);
     for (let y = 0; y < PX; y++) for (let i = 0; i < PX; i++) for (let k = 0; k < 4; k++) d[(y * PX + i) * 4 + k] = a[(y * PX * 4 + k * PX + i) * 4];
-    const t = new THREE.DataTexture(d, PX, PX); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = 1008; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U.tRel.value.dispose(); U.tRel.value = t; U.uRel.value = 1;
+    // second sheet: the wave tile, so that the ground spends one texture slot on both. A card only promises 16 for one surface
+    const w = waveTile(), q = w.image.data, n = w.image.width, o0 = PX * PX * 4; for (let y = 0; y < PX; y++) for (let i = 0; i < PX; i++) { const fx = (i + 0.5) * n / PX - 0.5 + n, fy = (y + 0.5) * n / PX - 0.5 + n, a0 = Math.floor(fx), b0 = Math.floor(fy), u = fx - a0, v = fy - b0, at = (a1, b1, k) => q[((b1 % n) * n + a1 % n) * 4 + k]; for (let k = 0; k < 4; k++) d[o0 + (y * PX + i) * 4 + k] = (at(a0, b0, k) * (1 - u) + at(a0 + 1, b0, k) * u) * (1 - v) + (at(a0, b0 + 1, k) * (1 - u) + at(a0 + 1, b0 + 1, k) * u) * v; } w.dispose();
+    const t = new THREE.DataArrayTexture(d, PX, PX, 2); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = 1008; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U.tRel.value.dispose(); U.tRel.value = t; U.uRel.value = 1;
   }).catch((e) => console.warn('ground heights', e));
 }
 
 // where most of the light comes from here: the moon, the four real street lamps and the map of small lights, added up
 const KEY = `uniform float uPx;uniform vec2 uPom;uniform vec4 uMoon,uSp[${SPOTS}];
-vec3 keyAt(vec3 p){vec3 s=uMoon.xyz*uMoon.w;for(int i=0;i<${SPOTS};i++){vec3 d=uSp[i].xyz-p;float l=dot(d,d);s+=d*uSp[i].w/(l*sqrt(l)+1.)*step(l,484.);}vec2 u=(p.xz-uLM.xy)*uLM.z+.5;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)s+=texture2D(uLB,u).xyz;return normalize(s);}`;
+vec3 keyAt(vec3 p){vec3 s=uMoon.xyz*uMoon.w;for(int i=0;i<${SPOTS};i++){vec3 d=uSp[i].xyz-p;float l=dot(d,d);s+=d*uSp[i].w/(l*sqrt(l)+1.)*step(l,484.);}vec2 u=(p.xz-uLM.xy)*uLM.z+.5;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)s+=lbAt(u).xyz;return normalize(s);}`;
 
 // H is a line of GLSL that gives the height (0 to 1) at P. go: how far P slides, per unit of depth. lit: the same towards the light
 const walk = (H) => `float rn=floor(mix(4.,uPom.x,clamp(rk,0.,1.))),rd=0.,rs=1./rn,ph=1.;vec2 P=P0,Q=P0;float rh=${H};for(int i=0;i<14;i++){if(rh>=1.-rd||float(i)>=rn)break;ph=rh;Q=P;rd+=rs;P=P0-go*rd;rh=${H};}
@@ -41,8 +44,8 @@ const GROUND = `float rOn=0.,rH=.5;if(uRel>.5&&uPx<.075&&riv<.5&&o<0.){vec2 w0=w
   float pave=(1.-onr)*(1.-gs)*(1.-dug)*step(.28,ex)*step(ex,1.78),tar=(1.-dug)*(1.-gs)*(1.-pave),deep=dug*smoothstep(.25,.75,n2(w0*.5+3.)*.6+min(1.,sc.r*.5));vec4 mk=vec4(tar,pave,gs+dug-deep,deep);float am=dot(mk,vec4(.026,.055,.10,.24));
   float rk=am*.8/uPx-.35,lod=max(0.,log2(uPx*${PX}./3.));vec2 P0=w0/3.;vec2 go=uEye.xz/uEye.y*am/3.;
   if(deep>.5){P0*=.8;}
-  if(uPom.x>.5&&rk>0.){${walk('dot(textureLod(tRel,P,lod),mk)')}vec3 K=keyAt(vUW);vec2 lit=K.xz/max(K.y,.22)*am/3.;${shade('dot(textureLod(tRel,P,lod),mk)')}P0=P;rH=rh;}else rH=dot(textureLod(tRel,P0,lod),mk);
-  float e=max(1.2/${PX}.,uPx*.27);vec2 G=vec2(dot(textureLod(tRel,P0+vec2(e,0.),lod)-textureLod(tRel,P0-vec2(e,0.),lod),mk),dot(textureLod(tRel,P0+vec2(0.,e),lod)-textureLod(tRel,P0-vec2(0.,e),lod),mk))*am/(6.*e);rOn=1.-smoothstep(.04,.075,uPx);
+  if(uPom.x>.5&&rk>0.){${walk('dot(textureLod(tRel,vec3(P,0.),lod),mk)')}vec3 K=keyAt(vUW);vec2 lit=K.xz/max(K.y,.22)*am/3.;${shade('dot(textureLod(tRel,vec3(P,0.),lod),mk)')}P0=P;rH=rh;}else rH=dot(textureLod(tRel,vec3(P0,0.),lod),mk);
+  float e=max(1.2/${PX}.,uPx*.27);vec2 G=vec2(dot(textureLod(tRel,vec3(P0+vec2(e,0.),0.),lod)-textureLod(tRel,vec3(P0-vec2(e,0.),0.),lod),mk),dot(textureLod(tRel,vec3(P0+vec2(0.,e),0.),lod)-textureLod(tRel,vec3(P0-vec2(0.,e),0.),lod),mk))*am/(6.*e);rOn=1.-smoothstep(.04,.075,uPx);
   G=clamp(G,-1.5,1.5)*rOn;uB=vec3(-G.x,0.,-G.y);float cav=dot(mk,vec4(.62+.76*rH,.42+.72*rH,.55+.8*rH,.34+1.05*rH));diffuseColor.rgb*=mix(1.,cav,rOn);}`;
 
 // the player's own house: boards underfoot, brick outside, plaster inside
@@ -54,9 +57,12 @@ const HOME = `if(uReal>.5&&uPx<.05&&uHome.z>0.){vec3 hp=vUW-vec3(uHome.x,0.,uHom
 const swap = (f, a, b) => { if (!f.includes(a)) { console.warn('depth.js: hook missing:', a.slice(0, 50)); return f; } return f.replace(a, () => b); };
 export const VERT = { head: 'varying vec3 vR0,vR1,vR2;', body: 'vR0=normalize(instanceMatrix[0].xyz);vR1=normalize(instanceMatrix[1].xyz);vR2=normalize(instanceMatrix[2].xyz);' };
 export function deepen(f, kind, plain) {
-  const wall = kind === 'wall', ground = kind === 'ground', home = !kind && plain; f = swap(f, 'void main() {', `${KEY}${wall ? VERT.head : ''}${ground ? 'uniform sampler2D tRel;uniform float uRel;' : ''}${home ? 'uniform sampler2DArray tReal;uniform float uReal;uniform vec3 uAvg[8];' : ''}\nvoid main() {vec3 uB=vec3(0.);float rSh=1.;`);
+  const wall = kind === 'wall', ground = kind === 'ground', home = !kind && plain; f = swap(f, 'void main() {', `${KEY}${wall ? VERT.head : ''}${ground ? 'uniform float uRel,uEnv;' : ''}${home ? 'uniform sampler2DArray tReal;uniform float uReal;uniform vec3 uAvg[8];' : ''}\nvoid main() {vec3 uB=vec3(0.);float rSh=1.;`);
   if (wall) { f = swap(f, 'vec4 x=texture(tReal,vec3(q+vec2(sd*3.,0.),L));', `vec4 x;${WALL}`); f = swap(f, 'uH=(x.a-.5)*am*(1.-smoothstep(.01,.05,max(fwidth(q.x),fwidth(q.y))));', ''); f = swap(f, 'uH*=1.-win;', 'uH*=1.-win;uB*=1.-win;rSh=mix(rSh,1.,win);'); }
   if (ground) {
+    // two slots saved: waves come from the same picture as the heights, and the far sky is a plain colour here (puddles mirror the real scene anyway)
+    f = f.replace('uniform sampler2D tWave;', 'uniform highp sampler2DArray tRel;').replaceAll('texture2D(tWave,', 'wavT(').replace('vec4 waves(', 'vec4 wavT(vec2 u){return texture(tRel,vec3(u,1.));}\nvec4 waves(');
+    f = '#undef USE_ENVMAP\n' + swap(f, '#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=material.diffuseColor*vec3(.42,.47,.60)*uEnv;reflectedLight.indirectSpecular+=vec3(.03,.037,.052)*uEnv*(1.-roughnessFactor*.6);');
     f = swap(f, '{vec2 g=w,X=road(wb.x)', `${GROUND}{vec2 g=w,X=road(wb.x)`); f = swap(f, 'smoothstep(.52,.60,big+', 'smoothstep(.52,.60,big+(.5-rH)*.16*rOn+'); // water lies in the low places first
     f = swap(f, 'c*=mix(1.,.62+.8*sp,fine*.75)', 'c*=mix(1.,.62+.8*sp,fine*.75*(1.-.75*rOn))'); f = swap(f, 'uH+=sp*.006*fine;}\n        else if', 'uH+=sp*.006*fine*(1.-rOn);}\n        else if'); f = swap(f, 'roughnessFactor=mix(mix(roughnessFactor,.42,wet),.05,pd);', 'uB*=1.-pd;rSh=mix(rSh,1.,pd);roughnessFactor=mix(mix(roughnessFactor,.42,wet),.05,pd);');
   }
