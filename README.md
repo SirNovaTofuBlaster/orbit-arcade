@@ -143,3 +143,7 @@ A demolition derby for 1–4 players in a 3D arena, with computer drivers fillin
 - **Dropping out:** a computer driver takes over until you're back. Latecomers watch, then take a computer driver's place in the next round. If the host's tab closes, **Resume** restarts the current round from the garage.
 
 Files: `rustbowl/js/sim.js` (crash physics, power-ups, computer drivers), `match.js` (rounds, money, upgrades), `wire.js` (updates and lag hiding), `car.js` (car models, denting and tearing), `scene.js` (arena and garage in 3D), `sound.js` (generated sounds), `input.js` (keys, mouse, touch, gamepad), `ui.js` and `main.js`. Tests: `test/rust-sim.mjs`. To try multiplayer alone, open `rustbowl/?local=1` in several tabs.
+
+## Credits
+
+The people in Boarded Up (Ultra) are from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT licence, see `boarded-up/people/LICENSE.txt`. `tools/people` turns them into game files.

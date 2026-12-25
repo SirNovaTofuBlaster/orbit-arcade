@@ -1,7 +1,8 @@
 // Bodies. Every zombie is built from jointed pieces, so any piece can come off and fly. Everything is drawn in a few big batches.
 import { hyp } from './hyp.js';
 import * as THREE from '../../shared/vendor/three-kit.js';
-import { Horde, CIV, packColour, BODIES } from './horde.js';
+import { Horde, CIV, packColour } from './horde.js';
+import { FOLK } from './folk.js';
 import { Limp } from './limp.js';
 const ONLY = { head: 1, arm: 2, leg: 4, chest: 6 };
 const { mergeGeometries, RoundedBoxGeometry } = THREE, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), TAU = Math.PI * 2;
@@ -30,7 +31,7 @@ export class Crowd {
   // child joint: at (x, y, z) in the parent, turned by (rx, ry, rz)
   joint(out, parent, x, y, z, rx = 0, ry = 0, rz = 0, s = 1, sy = s) { this.E.set(rx, ry, rz); this.Q.setFromEuler(this.E); this.S.set(s, sy, s); out.compose(this.P.set(x, y, z), this.Q, this.S); return out.premultiply(parent); }
   look(z) {
-    if (z.look3) return; const n = z.id, civ = z.kind === 'walker' || z.kind === 'crawler', own = OWN[z.kind]; z.look3 = civ ? CIV[n % CIV.length] : z.kind; const c = own ? lin(own[1]) : z.look3 === 'suit' ? SUIT[(n * 5 >> 2) % SUIT.length] : SHIRT[(n * 7 + (n >> 3)) % SHIRT.length], sk = own ? lin(own[0]) : SKIN[(n * 5 + (n >> 2)) % SKIN.length], v = 0.86 + (n * 37 % 29) / 100; z.goo = z.kind === 'bloater' || z.kind === 'spitter';
+    if (z.look3 && (!this.horde.folk || z.dead || z.scan)) return; z.scan = !!this.horde.folk; const n = z.id, civ = z.kind === 'walker' || z.kind === 'crawler', own = OWN[z.kind]; z.look3 = civ ? (z.scan ? FOLK[(n * 7 + (n >> 3)) % FOLK.length] : CIV[n % CIV.length]) : z.kind; const c = own ? lin(own[1]) : z.look3 === 'suit' ? SUIT[(n * 5 >> 2) % SUIT.length] : SHIRT[(n * 7 + (n >> 3)) % SHIRT.length], sk = own ? lin(own[0]) : SKIN[(n * 5 + (n >> 2)) % SKIN.length], v = 0.86 + (n * 37 % 29) / 100; z.goo = z.kind === 'bloater' || z.kind === 'spitter';
     z.dye = [c.map((x) => x * v), sk.map((x) => x * (own ? v : 1)), own ? lin(own[2]) : z.look3 === 'suit' ? c : LEGS[(n * 3 + (n >> 4)) % LEGS.length], z.kind === 'screamer' ? [0.01, 0.01, 0.014] : HAIR[(n >> 1) % HAIR.length]].map(packColour);
   }
   // one body into the horde: where it is, how it's bent, what it has lost
@@ -59,7 +60,7 @@ export class Crowd {
     let y = z.y - sink + (dead || z.crawl ? 0 : Math.abs(ct) * 0.03 * s); if (this.real && !dead) { this.bleed(z); const h = z.state === 'climb' || z.air > 0 ? 0 : this.heaped(z.x, z.z) * 0.8; z.hy = (z.hy || 0) + (h - (z.hy || 0)) * 0.12; y += z.hy; if (z.jolt > 0) { z.jolt -= (this.dt || 0.016) * 4.5; const j = Math.max(0, z.jolt) ** 1.5 * (big ? 0.35 : 1), c = Math.cos(z.face), n = Math.sin(z.face), f = z.jx * n + z.jz * c, l = z.jx * c - z.jz * n; pitch += f * 0.62 * j; roll -= l * 0.5 * j; H[0] += f * 0.5 * j; H[2] -= l * 0.4 * j; A[l > 0 ? 0 : 1][1] += (l > 0 ? 1 : -1) * 0.6 * j; } } this.put(z, 0, Math.sin(z.face / 2), 0, Math.cos(z.face / 2), z.x, y, z.z, s, hip, pitch, roll, lost, H, z.wounds, A[0], A[1], G[0], G[1], z.burn > 0 && k !== 'ember' ? 0.4 : z.frozen > 0 ? 1.7 : zap ? (Math.random() < 0.5 ? 0.25 : 3.4) : 1, 0, dead ? 0 : 1, dead ? 0.05 : 0.8 + 0.3 * Math.sin(t * 6 + w));
     if ((z.burn > 0 || k === 'ember' && !dead) && Math.random() < 0.3) this.api.fx.add({ x: z.x + rnd(-0.2, 0.2), y: z.y + rnd(0.2, 1) * s, z: z.z + rnd(-0.2, 0.2), vy: rnd(0.8, 2), life: rnd(0.3, 0.6), size: rnd(0.12, 0.26), t: rnd(1, 1.6), cool: 1.8, a: 0.9, c: [0.05, 0.05, 0.05] }); if (z.frozen > 0 && Math.random() < 0.12) this.api.fx.add({ x: z.x + rnd(-0.3, 0.3), y: z.y + rnd(0.1, 1) * s, z: z.z + rnd(-0.3, 0.3), vy: 0.3, life: 0.7, size: 0.14, grow: 0.2, a: 0.35, c: [0.7, 0.9, 1.2] });
   }
-  rise(z) { const v = hyp(z.vx, z.vz), k = z.fall === -1 ? -1 : 1; z.shrink = SHRINK; const r = z.rag = new Limp(z, BODIES[z.look3].rig, { x: v > 0.1 ? z.vx / v : Math.sin(z.face) * k, z: v > 0.1 ? z.vz / v : Math.cos(z.face) * k, v: 1.3 + v * 0.85, up: Math.min(8, v * 0.45) }); if (z.deadT > 1) for (let i = 0; i < 90; i++) r.step(1 / 60, this.under); }
+  rise(z) { const v = hyp(z.vx, z.vz), k = z.fall === -1 ? -1 : 1; z.shrink = SHRINK; const r = z.rag = new Limp(z, this.horde.rig(z.look3), { x: v > 0.1 ? z.vx / v : Math.sin(z.face) * k, z: v > 0.1 ? z.vz / v : Math.cos(z.face) * k, v: 1.3 + v * 0.85, up: Math.min(8, v * 0.45) }); if (z.deadT > 1) for (let i = 0; i < 90; i++) r.step(1 / 60, this.under); }
   // how high the dead are lying here
   heaped(x, z) { const u = (x - this.ink.x) * 2 + 79.5, v = (z - this.ink.z) * 2 + 79.5, a = Math.floor(u), b = Math.floor(v); if (a < 0 || b < 0 || a > 158 || b > 158) return 0; const h = this.heap, i = a + b * 160, f = u - a, g = v - b; return (h[i] * (1 - f) + h[i + 1] * f) * (1 - g) + (h[i + 160] * (1 - f) + h[i + 161] * f) * g; }
   // a blast throws the dead about as well
