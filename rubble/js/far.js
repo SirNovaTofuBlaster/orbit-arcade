@@ -13,12 +13,12 @@ function plain(geo, tree) {
 }
 
 export class Governor {
-  constructor() { this.level = 0; this.held = null; this.load(); this.swap = new Map(); }
+  constructor() { this.level = 1; this.held = null; this.load(); this.swap = new Map(); }
   load() { this.kids = null; this.last = 0; this.ms = 16; this.slow = this.fast = 0; this.wait = 6; }
-  // frame time: a second of slow frames takes one step off, a good spell puts it back. If that was too much, it waits longer next time
+  // it opens one step down, so a slower card never starts with a stutter. Frame time: a second of slow frames takes one step off, a good spell puts it back. If that was too much, it waits longer next time
   time() {
     const t = performance.now(), d = t - this.last; this.last = t; if (this.held !== null) { this.level = this.held; return; } if (d > 250 || d <= 0) return; this.ms += (d - this.ms) * 0.08; const s = d / 1000;
-    if (this.ms > 21.5) { this.slow += s; this.fast = 0; } else if (this.ms < 18) { this.fast += s; this.slow = 0; } else this.slow = Math.max(0, this.slow - s);
+    if (this.ms > 20.6) { this.slow += s; this.fast = 0; } else if (this.ms < 18) { this.fast += s; this.slow = 0; } else this.slow = Math.max(0, this.slow - s);
     if (this.slow > 0.9 && this.level < STEPS.length - 1) { this.level++; this.slow = 0; this.ms = 17; if (this.up && t - this.up < 9000) this.wait = Math.min(90, this.wait * 2); this.up = 0; } else if (this.fast > this.wait && this.level > 0) { this.level--; this.fast = 0; this.up = t; }
   }
   step(view, wide, { U, gi, fog, scene, turf }) {
