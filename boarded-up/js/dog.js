@@ -17,7 +17,7 @@ export class Dog {
   }
   joint(b, from, x, y, z, rx, ry = 0, rz = 0) { this.R.makeRotationFromEuler(this.E.set(rx, ry, rz)).setPosition(x, y, z); this.B[b].multiplyMatrices(from, this.R); }
   draw(d, hx, hz, ground, t, dt) {
-    if (!d) { this.root.visible = false; return; } this.load().catch((e) => console.warn('dog', e)); if (!this.ready) return; const r = this.root, ease = (k) => 1 - Math.exp(-dt * k), jump = d.y > 0.03;
+    if (!d) { this.root.visible = false; return; } if (!this.ready) return; const r = this.root, ease = (k) => 1 - Math.exp(-dt * k), jump = d.y > 0.03;
     if (this.px !== undefined) { const v = Math.min(14, Math.hypot(d.x - this.px, d.z - this.pz) / Math.max(dt, 1e-3)); this.v += (v - this.v) * ease(9); } this.px = d.x; this.pz = d.z; this.turn += Math.atan2(Math.sin(d.f - this.turn), Math.cos(d.f - this.turn)) * ease(13);
     const go = Math.min(1, this.v / 1.6), run = Math.max(0, Math.min(1, (this.v - 3.4) / 2.6)); this.w += dt * (2.2 + this.v * (2.9 - run * 1.1)) * go; this.sit += ((d.mode === 3 && go < 0.2 ? 1 : 0) - this.sit) * ease(6); this.bow += ((d.mode === 2 ? 1 : 0) - this.bow) * ease(16);
     const w = this.w, s = this.sit, bite = this.bow, bark = d.mode === 4 ? Math.max(0, Math.sin(t * 15)) : 0, tug = bite * Math.sin(t * 24), breath = Math.sin(t * 5) * 0.004 * (1 - go), gal = run * go, amp = go * (0.42 + run * 0.35); r.visible = true; r.position.set(hx + d.x, ground + 0.05 + d.y, hz + d.z); r.rotation.y = this.turn; r.scale.setScalar(SIZE);
