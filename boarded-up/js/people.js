@@ -1,7 +1,7 @@
 // The survivors and what they carry.
 import * as THREE from '../../shared/vendor/three-kit.js';
 import { loft, ball, brick, rod, spike, cap, weld, lin } from './shape.js';
-import { CLASSES, LADDER } from './sim.js';
+import { CLASSES } from './sim.js';
 import { realise } from './crew.js';
 import { MODELS } from './guns2.js';
 const TAU = Math.PI * 2, two = (f) => [f(1), f(-1)], glow = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...lin(hex).map((v) => v * k)) });

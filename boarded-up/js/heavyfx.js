@@ -1,6 +1,6 @@
 // How the heavier strikes look: the missile on its way in, and what happens where it lands. heavy.js has the rules and the timing.
 import * as THREE from '../../shared/vendor/three-kit.js';
-import { loft, brick, rod, ball, weld, tag } from './shape.js';
+import { loft, brick, rod, weld, tag } from './shape.js';
 import { HEAVY, spots, track, when } from './heavy.js';
 import { hyp } from './hyp.js';
 const TAU = Math.PI * 2, PI = Math.PI, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), UP = new THREE.Vector3(0, 0, 1), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DK = '#25282c';

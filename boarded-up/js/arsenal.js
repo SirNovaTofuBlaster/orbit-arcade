@@ -1,7 +1,7 @@
 // The late-game defences: what each does and when. Every one runs on its own timer and works from a rough map of the horde that is
 // redrawn a few times a second, so none of them looks at every zombie every frame.
 import { hyp } from './hyp.js';
-import { WORKS, eff, wallHp } from './works.js';
+import { WORKS, eff } from './works.js';
 const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), pick = (a) => a[Math.floor(Math.random() * a.length)], W = 6.5, D = 5, CELL = 3, N = 48, five = (l) => Math.min(5, l), r1 = (v) => Math.round(v * 10) / 10;
 export const out = (x, z) => Math.max(Math.abs(x) - W, Math.abs(z) - D); // how far outside the walls
 // where things stand, from the middle of the house: the four crossings, the roads just past them, and the kerb behind the wrecks

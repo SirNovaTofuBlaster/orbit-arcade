@@ -2,7 +2,7 @@
 import * as THREE from '../../shared/vendor/three-kit.js';
 import { bodyOf, loadFolk, skin, SOFT } from './folk.js';
 import { mobbed, twig, SHORT, GAIT } from './mob.js';
-import { loft, ball, brick, rod, spike, cap, weld, lin, simpler, finer } from './shape.js';
+import { loft, ball, brick, rod, spike, cap, weld, simpler, finer } from './shape.js';
 const BLOOD = '#7d0d12', FLESH = '#a81c24', BONE = '#e6dcc0', DARK = '#15100f', W = '#ffffff';
 
 // ---------- parts every body is made from ----------

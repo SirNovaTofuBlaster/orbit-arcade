@@ -1,7 +1,7 @@
 // The little planes that bring the air strikes: two jets, a fat bomber, a long bomber and the silver one.
 import * as THREE from '../../shared/vendor/three-kit.js';
 import { loft, brick, rod, ball, tag, weld } from './shape.js';
-const tau = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // rings run from tail to nose: [how far forward, width, height, { z: up or down }]
 const body = (rings, c, y = 0, x = 0, n = 18, p = 2.2) => loft(rings, { n, p, c, rx: Math.PI / 2, at: [x, y, 0] });
 // a wing, both sides at once: root [front, back], tip [front, back], how far out it starts and ends, rise, thickness at the root

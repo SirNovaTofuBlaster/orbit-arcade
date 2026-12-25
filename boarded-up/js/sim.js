@@ -1,6 +1,6 @@
 // The rules: zombies, survivors, windows, waves and money. Nothing in here draws; it reports what happened in `events`.
 import { hyp } from './hyp.js';
-import { Yard, TRENCH, RAMP, RAMP_WAVE, LOW, HIGH, TOWERS, PIT } from './yard.js';
+import { Yard, RAMP, RAMP_WAVE, LOW, HIGH, TOWERS, PIT } from './yard.js';
 import { Nav } from './nav.js';
 import { GUNS2, shootTwo, swarm, soft } from './tier2.js';
 import { HEAVY, rain } from './heavy.js';

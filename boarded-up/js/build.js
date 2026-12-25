@@ -1,7 +1,7 @@
 // Things you can put up in the yard: towers, trench, wrecks, barrels, mortar, razors, searchlights and the burner's pipes.
 import * as THREE from '../../shared/vendor/three-kit.js';
 import { loft, brick, rod, spike, ball, weld, tag } from './shape.js';
-import { WRECKS, DEEP, WIRED, TOWERS, LAMPS, PIT, TRENCH, Yard } from './yard.js';
+import { WRECKS, DEEP, WIRED, TOWERS, LAMPS, PIT, Yard } from './yard.js';
 const Y0 = new Yard(), rnd = (a, b) => a + Math.random() * (b - a), put = (l, x, z, turn = 0, k = 1) => weld([l]).scale(k, k, k).rotateY(turn).translate(x, 0, z), any = (l) => l[Math.floor(Math.random() * l.length)], corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 const tower = () => [corners.map(([a, b]) => rod(a * 0.75, 1.35, b * 0.75, 0.09, 0.07, 2.8, '#6b4527', { rx: -b * 0.05, rz: a * 0.05 })), [0.8, 1.7].map((y) => [-1, 1].map((k) => [brick(0, y, k * 0.76, 1.7, 0.08, 0.06, '#7d5230', { rz: 0.45 * k }), brick(k * 0.76, y, 0, 0.06, 0.08, 1.7, '#7d5230', { rx: 0.45 * k })])), brick(0, 2.75, 0, 2, 0.12, 2, '#8a5c36'), [-1, 1].map((k) => [brick(0, 3.1, k * 0.95, 2, 0.5, 0.07, '#9a6a40'), brick(k * 0.95, 3.1, 0, 0.07, 0.5, 2, '#9a6a40')]), corners.map(([a, b]) => rod(a * 0.9, 3.6, b * 0.9, 0.045, 0.045, 1.5, '#6b4527')), loft([[4.3, 2.4, 2.4], [4.42, 2.3, 2.3], [4.95, 0.3, 0.3]], { n: 4, p: 12, c: '#4d5a63' }),
   loft([[2.8, 0.3, 0.22], [3.35, 0.42, 0.26], [3.5, 0.2, 0.16]], { n: 9, c: '#4b5c3c' }), ball(0, 3.66, 0, 0.17, '#435535'), rod(0.1, 3.4, 0.55, 0.035, 0.03, 1.1, '#1b1e22', { rx: 1.57 })];
