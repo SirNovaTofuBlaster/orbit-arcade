@@ -63,7 +63,7 @@ export class Swarm {
 
   // ---------- one step ----------
   move(dt) {
-    const { s } = this, Z = s.zombies, { hx, hz } = s; this.frame++; this.dug = s.works.cars || s.works.trench || s.works.fence; this.nav.work(9000); this.surge(dt); this.sort(); const n = Z.length, F = this.frame, ease = 1 - Math.exp(-dt * 9), decay = Math.exp(-dt * 5); let alive = 0;
+    const { s } = this, Z = s.zombies, { hx, hz } = s; this.frame++; this.dug = s.works.cars || s.works.trench || s.works.fence; this.nav.work(9000); this.surge(dt); if (Z.length < 2500 || !this.near || this.frame % 2 === 0) this.sort(); /* a big crowd is sorted into its squares every other frame */ const n = Z.length, F = this.frame, ease = 1 - Math.exp(-dt * 9), decay = Math.exp(-dt * 5); let alive = 0;
     for (let i = 0; i < n; i++) {
       const q = Z[i]; if (q.dead) continue; alive++; if (!q.mob) this.adopt(q); const lx = q.x - hx, lz = q.z - hz, far = lx > 24 || lx < -24 || lz > 24 || lz < -24;
       if (q.state !== 'walk' || q.stun > 0 || q.burn > 0 || q.air > 0 || q.headless || q.frozen > 0 || q.pin > 0 || q.fear > 0 || q.float > 0 || q.toxic > 0 || q.act > 0 || q.swing > 0 || q.odd && !far) { s.shamble(q, dt); if (q.layer && q.state !== 'walk') q.layer = 0; if (q.dead) continue; q.lift += (q.layer * LIFT - q.lift) * ease; if (q.state === 'walk' && !q.over) { q.gy = q.y - q.hop; q.y += q.lift; } q.hurry *= 0.96; continue; }
@@ -103,6 +103,6 @@ export class Swarm {
   // the same jostling for the ones under the full rules
   shove(q, dt) { const { count, px, pz, pr, pl } = this, S = q.size, L = q.layer, c0 = this.cell(q.x, q.z), k = Math.min(0.5, dt * 5); for (let r = -GN; r <= GN; r += GN) for (let m = count[c0 + r - 1], e = count[c0 + r + 2]; m < e; m++) { const os = pr[m]; if (os < 0 || pl[m] !== L) continue; const ux = q.x - px[m], uz = q.z - pz[m], rr = TIGHT * (S + os), l2 = ux * ux + uz * uz; if (l2 >= rr * rr || l2 < 1e-4) continue; const l = Math.sqrt(l2), p = (rr - l) / l * k * (os > S * 1.5 ? 1.8 : S > os * 1.5 ? 0.1 : 1); q.x += ux * p; q.z += uz * p; } }
   // the dead: the oldest sink away first when there are too many
-  bury() { const Z = this.s.zombies; let n = 0, gone = 0; for (let i = Z.length - 1; i >= 0; i--) { const q = Z[i]; if (q.dead && !q.gone) { if (++n > 420 && q.deadT < 36 && !q.burst) q.deadT = 36; if (n > 700 || q.deadT > 40) q.gone = true; } if (q.gone) { gone++; this.taken[q.id] = 0; } } if (gone) this.s.zombies = Z.filter((q) => !q.gone); }
+  bury() { const Z = this.s.zombies; if (Z.length > 2500 && this.frame % 4) return; let n = 0, gone = 0; for (let i = Z.length - 1; i >= 0; i--) { const q = Z[i]; if (q.dead && !q.gone) { if (++n > 420 && q.deadT < 36 && !q.burst) q.deadT = 36; if (n > 700 || q.deadT > 40) q.gone = true; } if (q.gone) { gone++; this.taken[q.id] = 0; } } if (gone) this.s.zombies = Z.filter((q) => !q.gone); }
 }
 function s0(m, x, z) { m.nav.flow(x, z, out); return out[0]; }

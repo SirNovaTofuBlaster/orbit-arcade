@@ -154,7 +154,7 @@ function side() {
 }
 function draw() { const play = app.at === 'play'; $('menu').hidden = play; $('game').hidden = !play; document.body.classList.toggle('play', play); $('side').classList.toggle('open', app.open); if (!PHONE) $('side').hidden = !play || app.no3d; if (!play && lock) rest(); patch($('top'), top()); if (play) { patch($('hud'), hud()); patch($('side'), side()); } else patch($('menu'), menu()); }
 // the picture goes along when you walk out to the walls, and never otherwise
-function trail() { const m = mine(); if (!m || !m.moving || held.size || app.strike) return; const v = z.g.view, x = sim.hx + m.x - v.x, y = sim.hz + m.z - v.z, d = Math.hypot(x, y), r = v.span * 0.22; if (d > r) { const k = 0.05 * (d - r) / d; v.x += x * k; v.z += y * k; } }
+function trail() { const m = mine(); if (!m || !m.moving || held.size || app.strike) return; const v = z.g.view, x = sim.hx + m.x - v.x, y = sim.hz + m.z - v.z, d = Math.hypot(x, y), r = v.span * 0.22; if (d > r) { const k = 0.05 * (d - r) / d; const o = z.g.goal; o.x = v.x += x * k; o.z = v.z += y * k; } }
 function follow() { // names above your friends
   const box = $('tags'); if (!sim || !online()) { if (box.children.length) box.textContent = ''; return; } const who = sim.men.filter((m) => m !== mine() && named(m.k)); patch(box, who.map((m) => `<div style="color:${m.colour}">${esc(named(m.k))}</div>`).join('')); who.forEach((m, i) => { const d = box.children[i], [x, y] = z.screen(sim.hx + m.x, 2.9, sim.hz + m.z); if (d) d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; });
 }
