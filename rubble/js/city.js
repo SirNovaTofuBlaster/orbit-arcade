@@ -29,7 +29,7 @@ export const THEMES = {
 };
 
 export function makeCity(seed, o = {}) {
-  const blocks = o.blocks || 34, keys = Object.keys(THEMES), kind = o.theme || keys[Math.abs(Math.imul(seed, 2654435761) >> 8) % keys.length], th = THEMES[kind], pal = { ...PAL, ...th.pal };
+  const blocks = o.blocks || 34, keys = Object.keys(THEMES).filter((k) => !(o.year && THEMES[k].snow)), kind = o.theme || keys[Math.abs(Math.imul(seed, 2654435761) >> 8) % keys.length], th = THEMES[kind], pal = { ...PAL, ...th.pal };
   const r = rng(seed), pick = (a) => a[Math.floor(r(a.length))], B = 21, xs = [], edges = []; let at = 0;
   for (let i = 0; i <= blocks; i++) { const w = i % 4 === 2 ? 8.5 : 5; edges.push([at, w]); at += w; if (i < blocks) { xs.push(at); at += B; } }
   const size = at, half = size / 2, lot = xs.map((x) => x - half), roads = edges.map(([x, w]) => [x - half + w / 2, w]);

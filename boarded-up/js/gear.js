@@ -5,7 +5,7 @@ import { loft, brick, rod, spike, ball, weld, tag } from './shape.js';
 import { SPOT, LASER, dogs, guns2 } from './arsenal.js';
 import { WAYS } from './sim.js';
 import { person } from './people.js';
-import { sink } from './bunker.js';
+import { sink } from './bunker.js'; import { weathered } from '../../rubble/js/season.js';
 const PAD = SPOT.pad, COMMAND = SPOT.command, REACTOR = SPOT.reactor, TAU = Math.PI * 2, PI = Math.PI, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), W = 6.5, D = 5;
 const DARK = '#23282d', IRON = '#3d444b', STEEL = '#7d868d', PALE = '#aab2b7', OLIVE = '#4d5842', SAND = '#a8966c', CONC = '#85867f', COPPER = '#b06a34', YEL = '#c99a2c', RED = '#a03226', BLUE = '#5ab8ff', CYAN = '#7fe6ff', GREEN = '#7dff6a', AMBER = '#ffb040', HOT = '#ff4a30';
 const at = (l, x, z, turn = 0, y = 0, k = 1) => weld([l]).scale(k, k, k).rotateY(turn).translate(x, y, z), hyp = Math.hypot;
@@ -62,7 +62,7 @@ const sprayers = (L) => ring(9.35, 4.6 - L * 0.35).filter(([x, z]) => Math.abs(x
 export class Gear {
   constructor(scene, g, o) {
     Object.assign(this, { scene, g, ...o, live: [], key: '', parts: {}, fx: [], t: 0, M: new THREE.Matrix4(), Q: new THREE.Quaternion(), V: new THREE.Vector3() });
-    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.08 }); this.steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.5 }); this.lit = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.9, 1.9, 1.9) }); this.air = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.12, emissive: '#2b2f27' }); this.root = new THREE.Group(); scene.add(this.root);
+    this.mat = weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.08 })); this.steel = weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.5 })); this.lit = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.9, 1.9, 1.9) }); this.air = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.12, emissive: '#2b2f27' }); this.root = new THREE.Group(); scene.add(this.root);
   }
   mesh(l, m, to = this.root, shadow = true) { const geo = weld([l]), q = new THREE.Mesh(geo, m); q.castShadow = q.receiveShadow = shadow && m !== this.lit; to.add(q); return q; }
   group(...sets) { const n = new THREE.Group(); for (const [l, m, shadow] of sets) this.mesh(l, m, n, shadow); this.root.add(n); return n; }

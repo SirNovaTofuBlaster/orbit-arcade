@@ -1,4 +1,5 @@
 // The computer screens: wave plate, base map, survivor card, skills and the defence shop. Phones keep their own simpler layout.
+import { hour, sky } from './clock.js';
 import { HEAVY } from './heavy.js';
 import { GUNS, LADDER, TIER, DUAL, second, locked, boost, STRIKES, strikeCost, WORKS, PERKS, PLACES, FULL, placeOf, priceOf, topOf, opens, shown, perkCost, perksOpen, perksSoon, giveStep, upPrice, UPS, HOUSE, WAYS } from './sim.js';
 const S = (d, w = 1.7) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
@@ -18,10 +19,11 @@ const PIC = {
 const pic = (k, w) => S(PIC[k] || PIC.up, w), usd = (n) => '$' + Math.floor(n).toLocaleString('en-US'), num = (n) => Math.round(n).toLocaleString('en-US'), tone = (v) => (v >= 0.7 ? 'ok' : v >= 0.35 ? 'mid' : 'bad'), secs = (t) => (t === 0 ? 'Open' : t < 100 ? Math.max(1, Math.round(t)) + 's' : 'Holding');
 export const allowed = (sim, k) => (STRIKES[k].uses ? STRIKES[k].uses + (sim.works[k] || 0) : Infinity), spent = (sim, k) => (sim.used[k] || 0) >= allowed(sim, k), uses = (sim, k) => { const n = allowed(sim, k) - (sim.used[k] || 0); return n < 1 ? 'None left this game' : `${n} left this game`; };
 
+const cap = (s) => s[0].toUpperCase() + s.slice(1), sayHour = (s) => s ? `${cap(s.hour)}${s.sky === 'clear' ? '' : ', ' + s.sky}` : '';
 export function top({ sim, you, intel, app, left }) {
   const rest = sim.rest > 0, n = Math.max(rest ? sim.wave + 1 : sim.wave, 1), k = rest ? 0 : left / app.peak, give = Math.min(giveStep(you.cash), Math.floor(you.cash));
   return `<div class="brand"><h1>Boarded Up</h1><button class="sq" data-a="keys" aria-label="Controls" aria-expanded="${!!app.keys}">${pic('gear')}</button>${document.fullscreenEnabled ? `<button class="sq" data-a="full" aria-label="${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}" title="F">${pic(document.fullscreenElement ? 'small' : 'large')}</button>${document.fullscreenElement ? `<button class="sq" data-a="shut" aria-label="Show or hide the shop">${pic('shop')}</button>` : ''}` : ''}</div>
-  <div class="plate"><div class="face0"><b class="wv">Wave <em>${n}</em>${intel?.state === 'Red' ? pic('warn', 2) : ''}</b><div class="wbar">${pic('skull', 1.9)}<div><i style="width:${Math.round(k * 100)}%"></i></div></div><span>${rest ? `Starts in ${Math.ceil(sim.rest)}` : `${left.toLocaleString('en-US')} zombie${left === 1 ? '' : 's'} remaining`}</span></div>${intel?.alert ? `<div class="alert" role="status">${pic('warn', 2)}${intel.alert}</div>` : '<div hidden></div>'}</div>
+  <div class="plate"><div class="face0"><b class="wv">Wave <em>${n}</em>${intel?.state === 'Red' ? pic('warn', 2) : ''}</b><div class="wbar">${pic('skull', 1.9)}<div><i style="width:${Math.round(k * 100)}%"></i></div></div><span>${rest ? `Starts in ${Math.ceil(sim.rest)}` : `${left.toLocaleString('en-US')} zombie${left === 1 ? '' : 's'} remaining`} · ${sayHour({ hour: hour(n), sky: sky(app.seed, n) })}</span></div>${intel?.alert ? `<div class="alert" role="status">${pic('warn', 2)}${intel.alert}</div>` : '<div hidden></div>'}</div>
   <div class="money"><div class="purse2 g">${pic('cash')}<div><span>Your money</span><b>${usd(you.cash)}</b></div><small>+${usd(150 + n * 50)} wave bonus</small></div><div class="purse2 b">${pic('team')}<div><span>Team funds</span><b>${usd(sim.pot)}</b></div><button data-a="give" ${give < 1 || sim.over ? 'disabled' : ''} title="Gives ${usd(give)} of your money to the team">Give ${usd(give)}</button></div><button class="quit" data-a="leave">${pic('leave')}Leave</button></div>`;
 }
 // the house from above, turned the same way as the picture

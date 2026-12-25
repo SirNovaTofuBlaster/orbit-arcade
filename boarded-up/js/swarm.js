@@ -75,7 +75,7 @@ export class Swarm {
   // now and then one stream breaks into a run
   surge(dt) { if ((this.nextRush -= dt) > 0) return; this.nextRush = rnd(1.5, 5); this.rush[Math.floor(rnd(GATES))] = this.s.t + rnd(2.2, 4.5); }
   steer(q, h, lx, lz) {
-    const { s, nav, count, px, pz, pr, pl } = this, { hx, hz, t } = s, ox = Math.abs(lx) - W, oz = Math.abs(lz) - D, d = ox > oz ? ox : oz; let gx, gz, sp = q.speed * (q.crawl ? 0.5 : 1), run = 0, dist = 0, goal = 9;
+    const { s, nav, count, px, pz, pr, pl } = this, { hx, hz, t } = s, ox = Math.abs(lx) - W, oz = Math.abs(lz) - D, d = ox > oz ? ox : oz; let gx, gz, sp = q.speed * (q.crawl ? 0.5 : 1) * s.feel.dead, run = 0, dist = 0, goal = 9;
     if (q.rage > 0) { q.rage = Math.max(0, q.rage - h); sp *= 1.6; } if (q.mark > 0) q.mark = Math.max(0, q.mark - h); if (q.way < 0) { dist = Math.min(999, nav.dist(q.x, q.z)); if (dist < 13) this.pick(q, lx, lz); }
     if (q.way >= 0) {
       if (d < 1.6 && s.leap(q, lx, lz)) { q.layer = 0; return; } const w = s.ways[q.way], back = 0.75 + Math.abs(q.side) * 0.35, tx = w.x + w.nx * back + w.nz * q.side * 0.95, tz = w.z + w.nz * back + w.nx * q.side * 0.95; gx = tx - lx; gz = tz - lz; goal = hyp(gx, gz); q.cool -= h; if (goal < 0.45 && this.fits(q)) { q.state = 'window'; q.wx = q.wz = 0; return; }

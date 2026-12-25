@@ -31,12 +31,12 @@ let frames = 0, since = 0, meter = null; const count = () => { if (!ULTRA()) ret
 
 // ---------- starting ----------
 function build(n, then) { // let the message paint before the heavy work
-  app.at = 'play'; app.wait = 'Building the city'; app.strike = null; app.open = false; app.news = []; sim = null; intel.reset(); app.intel = false; seed = n; awake(); draw();
+  app.at = 'play'; app.wait = 'Building the city'; app.strike = null; app.open = false; app.news = []; sim = null; intel.reset(); app.intel = false; seed = app.seed = n; awake(); draw();
   setTimeout(async () => { try { if (!z) { if (ULTRA()) await arm(); z = create(view, { seed: n, lite: LITE(), ultra: ULTRA(), phone: PHONE, onEvent: heard, onFrame: (q) => { count(); follow(q); } }); z.look(36); z.start(); } else z.load(n); } catch (e) { console.error(e); app.no3d = true; app.wait = ''; return draw(); } z.aim(null); then(); app.wait = ''; draw(); view.focus({ preventScroll: true }); }, 60);
 }
 function begin() {
   const n = 1 + Math.floor(Math.random() * 1e9), humans = online() ? room.s.players.filter((p) => p.on).map((p) => p.k) : [app.k], team = crew(humans); out = []; strikes = []; owed.clear(); if (online()) { room.team = team; room.phase('play'); room.net.broadcast({ t: 'start', seed: n, team, strikes: [] }); }
-  build(n, () => { sim = new Sim({ home: z.g.city.home, block: z.block, floor: z.floor, humans, team }); if (LITE()) sim.most = 240; else if (ULTRA() && !online()) sim.swell(app.room || MOST); sim.you = sim.men.find((m) => m.k === (online() ? room.who(room.me).k : app.k)); z.attach(sim); });
+  build(n, () => { sim = new Sim({ home: z.g.city.home, block: z.block, floor: z.floor, humans, team }); sim.seed = n; if (LITE()) sim.most = 240; else if (ULTRA() && !online()) sim.swell(app.room || MOST); sim.you = sim.men.find((m) => m.k === (online() ? room.who(room.me).k : app.k)); z.attach(sim); });
 }
 function follower(m) { if (!Array.isArray(m.team) || !m.team.every((k) => KEYS.includes(k))) return quit('The host runs another version.'); build(m.seed, () => { sim = new Mirror(z.g.city.home, z.floor, m.team); sim.few = LITE(); sim.you = sim.men.find((q) => q.k === room.who(room.me)?.k); z.attach(sim); for (const [k] of m.strikes) sim.used[k] = (sim.used[k] || 0) + 1; const old = m.strikes.filter((q, i) => q[0] === 'moon' || i >= m.strikes.length - 14); for (const q of old) z.past(...q); if (old.length) z.run(5); }); }
 function quit(why = '') { room?.leave(); room = null; sim = null; app.at = 'menu'; app.error = why; app.busy = ''; app.strike = null; z?.pause(); draw(); }
