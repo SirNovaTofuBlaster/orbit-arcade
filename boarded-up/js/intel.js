@@ -1,5 +1,5 @@
 // How the house is holding up, worked out from what every player already has: boards, walls, survivors and zombies.
-import { BOARDS, BOARD_HP, WALL_HP, HOUSE } from './sim.js';
+import { BOARDS, plankHp, wallHp, HOUSE } from './sim.js';
 export const SIDES = ['North', 'East', 'South', 'West'], sideOf = (w) => (w.nz < 0 ? 0 : w.nx > 0 ? 1 : w.nz > 0 ? 2 : 3);
 const WINDOW = 8, KILLS = 20, cap = (v) => Math.max(0, Math.min(1, v));
 export class Intel {
@@ -7,7 +7,7 @@ export class Intel {
   reset() { this.t0 = null; this.was = null; this.log = []; this.line = []; this.wave = -1; this.day = { hurt: 0, fixed: 0, broken: 0, low: 100 }; this.now = null; }
   // t: seconds, any steady clock. Looks twice a second
   feed(s, t) {
-    if (this.now && t - this.last < 0.5) return this.now; const plank = BOARD_HP * (1 + s.works.windows * 0.75), wallMax = WALL_HP[s.works.walls] || 0, full = BOARDS * plank + wallMax, ways = s.ways.map((w) => ({ hp: w.boards.reduce((a, b) => a + Math.max(0, b), 0) + Math.max(0, w.wall), boards: w.boards.filter((b) => b > 0).length, wall: w.wall, side: sideOf(w) }));
+    if (this.now && t - this.last < 0.5) return this.now; const plank = plankHp(s.works.windows), wallMax = wallHp(s.works.walls), full = BOARDS * plank + wallMax, ways = s.ways.map((w) => ({ hp: w.boards.reduce((a, b) => a + Math.max(0, b), 0) + Math.max(0, w.wall), boards: w.boards.filter((b) => b > 0).length, wall: w.wall, side: sideOf(w) }));
     if (this.wave !== s.wave) { this.wave = s.wave; this.day = { hurt: 0, fixed: 0, broken: 0, low: 100 }; }
     const hurt = ways.map(() => 0), fixed = ways.map(() => 0); let broke = 0; if (this.was && this.full === full) ways.forEach((w, i) => { const d = w.hp - this.was[i].hp; if (d < 0) hurt[i] = -d; else fixed[i] = d; broke += Math.max(0, this.was[i].boards - w.boards); });
     this.was = ways; this.full = full; this.last = t; this.log.push({ t, hurt, fixed, kills: s.kills }); while (this.log.length > 1 && t - this.log[0].t > KILLS) this.log.shift();
