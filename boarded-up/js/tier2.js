@@ -21,7 +21,7 @@ export const GUNS2 = {
 };
 // the big ones don't go down to a share of their health so easily
 export const soft = (q) => (q.kind === 'goliath' ? 0.05 : q.K.tough ? 0.35 : 1);
-const near = (s, x, z, r) => s.zombies.filter((e) => !e.dead && hyp(e.x - x, e.z - z) < r);
+const near = (s, x, z, r) => { const l = []; s.near(x, z, r, (e) => { l.push(e); }); return l; };
 // everyone along a line, nearest first
 const along = (s, m, x0, z0, ux, uz, far, wide, sight = true) => { const l = []; for (const e of s.zombies) { if (e.dead) continue; const ex = e.x - x0, ez = e.z - z0, t = ex * ux + ez * uz; if (t > 0.2 && t < far && Math.abs(ex * uz - ez * ux) < 0.27 * e.size + wide && (!sight || s.clear(m, e))) l.push([t, e]); } return l.sort((a, b) => a[0] - b[0]); };
 const cone = (s, m, x0, z0, want, far, arc, sight = true) => { const l = []; for (const e of s.zombies) { if (e.dead) continue; const ex = e.x - x0, ez = e.z - z0, d = hyp(ex, ez); if (d < far && (d < 1 || Math.abs(Math.atan2(Math.sin(Math.atan2(ex, ez) - want), Math.cos(Math.atan2(ex, ez) - want))) < arc) && (!sight || s.clear(m, e))) l.push([d, e]); } return l.sort((a, b) => a[0] - b[0]); };
@@ -74,5 +74,5 @@ export function shootTwo(s, m, key, q, { g, want, d, far, k, x0, z0, h }) {
 }
 // bees look for company
 export function swarm(s, dt) {
-  for (const b of s.swarms) { b.t -= dt; if ((b.look = (b.look || 0) - dt) <= 0 || !b.at || b.at.dead) { b.look = 0.5; let best = null, far = 14; for (const e of s.zombies) { if (e.dead) continue; const d = hyp(e.x - b.x, e.z - b.z) + rnd(2.5) + s.swarms.filter((o) => o !== b && o.at === e).length * 5; if (d < far) { far = d; best = e; } } b.at = best; } if (b.at) { const x = b.at.x - b.x, z = b.at.z - b.z, d = hyp(x, z) || 1, v = Math.min(d, 6.5 * dt); b.x += x / d * v; b.z += z / d * v; } if ((b.next -= dt) <= 0) { b.next = 0.25; for (const e of near(s, b.x, b.z, 2).slice(0, 12)) { b.hit(e, 1); if (!e.dead) e.stun = Math.max(e.stun, 0.12); } } } s.swarms = s.swarms.filter((b) => b.t > 0);
+  for (const b of s.swarms) { b.t -= dt; if ((b.look = (b.look || 0) - dt) <= 0 || !b.at || b.at.dead) { b.look = 0.5; let best = null, far = 14; for (const e of near(s, b.x, b.z, 14)) { const d = hyp(e.x - b.x, e.z - b.z) + rnd(2.5) + s.swarms.filter((o) => o !== b && o.at === e).length * 5; if (d < far) { far = d; best = e; } } b.at = best; } if (b.at) { const x = b.at.x - b.x, z = b.at.z - b.z, d = hyp(x, z) || 1, v = Math.min(d, 6.5 * dt); b.x += x / d * v; b.z += z / d * v; } if ((b.next -= dt) <= 0) { b.next = 0.25; for (const e of near(s, b.x, b.z, 2).slice(0, 12)) { b.hit(e, 1); if (!e.dead) e.stun = Math.max(e.stun, 0.12); } } } s.swarms = s.swarms.filter((b) => b.t > 0);
 }
