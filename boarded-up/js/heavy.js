@@ -26,7 +26,7 @@ export const when = { cluster: (i) => 0.45 + i * 0.045, phosphorus: (i) => 0.7 +
 
 // the host's side of it. Big bangs also shove the horde through the city's own shockwaves
 export function rain(s, k, X, Z, a) {
-  const h = HEAVY[k]; let [x, z] = clearOf(X - s.hx, Z - s.hz, h.out); const all = (px, pz, r, run) => { for (const q of [...s.zombies]) { if (q.dead || q.state === 'in') continue; const d = hyp(q.x - s.hx - px, q.z - s.hz - pz); if (d < r) run(q, d); } }, smite = (px, pz, r, share) => all(px, pz, r, (q, d) => { const f = Math.min(1, 1.25 - d / r * 0.75); s.shock(q, s.hx + px, s.hz + pz, f, (180 * s.force + share * q.max * soft(q)) * 2, null); });
+  const h = HEAVY[k]; let [x, z] = clearOf(X - s.hx, Z - s.hz, h.out); const all = (px, pz, r, run) => { const l = []; s.near(s.hx + px, s.hz + pz, r, (q) => { if (q.state !== 'in') l.push(q); }); for (const q of l) if (!q.dead) run(q, hyp(q.x - s.hx - px, q.z - s.hz - pz)); }, smite = (px, pz, r, share) => all(px, pz, r, (q, d) => { const f = Math.min(1, 1.25 - d / r * 0.75); s.shock(q, s.hx + px, s.hz + pz, f, (180 * s.force + share * q.max * soft(q)) * 2, null); });
   if (k === 'cluster') spots(k, x, z).forEach(([p, q], i) => s.soon(h.t + when[k](i), () => smite(p, q, h.r, 0.5)));
   else if (k === 'gas') s.soon(h.t, () => s.acid.push({ x: s.hx + x, z: s.hz + z, r: h.R, t: 13, gas: 1 }));
   else if (k === 'emp') s.soon(h.t, () => all(x, z, h.R, (q) => { if (q.kind === 'goliath') return s.hurtBy(q, q.max * 0.05, 'zap'); q.stun = Math.max(q.stun, 6.5); s.hurt(q, 60 * s.force + q.max * 0.3 * soft(q), { part: 'torso', kind: 'zap' }); }));
