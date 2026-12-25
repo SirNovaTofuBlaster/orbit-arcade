@@ -5,6 +5,7 @@ import { loft, brick, rod, spike, ball, weld, tag } from './shape.js';
 import { SPOT, LASER, dogs, guns2 } from './arsenal.js';
 import { WAYS } from './sim.js';
 import { person } from './people.js';
+import { sink } from './bunker.js';
 const PAD = SPOT.pad, COMMAND = SPOT.command, REACTOR = SPOT.reactor, TAU = Math.PI * 2, PI = Math.PI, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), W = 6.5, D = 5;
 const DARK = '#23282d', IRON = '#3d444b', STEEL = '#7d868d', PALE = '#aab2b7', OLIVE = '#4d5842', SAND = '#a8966c', CONC = '#85867f', COPPER = '#b06a34', YEL = '#c99a2c', RED = '#a03226', BLUE = '#5ab8ff', CYAN = '#7fe6ff', GREEN = '#7dff6a', AMBER = '#ffb040', HOT = '#ff4a30';
 const at = (l, x, z, turn = 0, y = 0, k = 1) => weld([l]).scale(k, k, k).rotateY(turn).translate(x, y, z), hyp = Math.hypot;
@@ -68,9 +69,9 @@ export class Gear {
   clear() { this.key = ''; }
   // builds everything again when something has been bought. True if the shadows need another look
   dress(sim, home) {
-    this.root.position.set(home.x, 0, home.z); const w = sim.works, key = Object.keys(MAKE).concat('dogs', 'rams').map((k) => Math.min(5, w[k] || 0)).join(''); if (key === this.key) return false; this.key = key;
+    this.root.position.set(home.x, 0, home.z); const w = sim.works, key = Object.keys(MAKE).concat('dogs', 'rams').map((k) => Math.min(5, w[k] || 0)).join('') + (this.deep ? 'd' : ''); if (key === this.key) return false; this.key = key;
     for (const q of [...this.root.children]) { this.root.remove(q); q.traverse((o) => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); o.dispose?.(); }); } this.parts = {}; const all = { m: [], s: [], g: [] }, P = this.parts, L = (k) => Math.min(5, w[k] || 0);
-    for (const k in MAKE) if (L(k)) { const r = MAKE[k](L(k)); for (const q in r) all[q].push(r[q]); } for (const [q, m] of [['m', this.mat], ['s', this.steel], ['g', this.lit]]) if (all[q].flat(9).filter(Boolean).length) this.mesh(all[q], m);
+    for (const k in MAKE) if (L(k)) { const r = MAKE[k](L(k)); for (const q in r) all[q].push(r[q]); } for (const [q, m] of [['m', this.mat], ['s', this.steel], ['g', this.lit]]) if (all[q].flat(9).filter(Boolean).length) this.mesh(this.deep ? sink(all[q]) : all[q], m);
     if (L('shutters')) P.shut = WAYS.map((v) => { const h = v.door ? 1.6 : 1.02, c = ['', '#7a838a', '#717b82', '#66717a', '#57636d', '#495661'][L('shutters')], q = this.group([[each(Math.round(h / 0.13), (i) => brick(0, -0.065 - i * 0.13, i % 2 ? 0.008 : 0, v.wide, 0.125, 0.05, c)), brick(0, -h + 0.05, 0.02, v.wide, 0.1, 0.08, L('shutters') > 2 ? YEL : IRON)], this.steel]); q.position.set(v.x + v.nx * 0.24, v.door ? 1.65 : 1.52, v.z + v.nz * 0.24); q.rotation.y = Math.atan2(v.nx, v.nz); q.userData.k = 0; return q; });
     if (L('rams')) P.rams = WAYS.map((v) => { const c = ['', '#6e7a80', '#66737a', '#5d6b73', '#56656f', '#4c5c67'][L('rams')], q = this.group([[brick(0, 0.3, 0, v.wide, 0.3, 0.12, c), stripes(v.wide, 0.3, 0.065, 8, 0.09), L('rams') > 2 && each(5, (i) => spike(-0.72 + i * 0.36, 0.3, 0.14, 0.05, 0.18, PALE, { rx: PI / 2 }))], this.steel]); q.userData = { v, t: 0, rods: this.mesh([-0.6, 0.6].map((x) => rod(x, 0.3, -0.5, 0.05, 0.05, 1, PALE, { rx: PI / 2, n: 9 })), this.steel, q, false) }; q.rotation.y = Math.atan2(v.nx, v.nz); return q; });
     if (L('siren')) { P.siren = this.group([[round(L('siren') > 3 ? 4 : 2, (c, k, a) => loft([[0, 0.12, 0.12], [0.25, 0.2, 0.2], [0.55, 0.62, 0.5]], { n: 12, p: 2.4, c: '#b7bdbf', rx: PI / 2, ry: a, at: [0, 0, 0] })), rod(0, -0.1, 0, 0.13, 0.13, 0.4, OLIVE, { n: 10 })], this.steel]); P.siren.position.set(SPOT.siren[0], 3.85, SPOT.siren[1]); }
