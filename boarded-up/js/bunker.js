@@ -5,20 +5,20 @@ import { WAYS, HOUSE } from './sim.js';
 import { loft, brick, rod, ball, weld } from './shape.js';
 import { den } from './den.js';
 const W = HOUSE.w / 2, D = HOUSE.d / 2, PI = Math.PI, TAU = PI * 2, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), any = (l) => l[Math.floor(Math.random() * l.length)], hyp = Math.hypot;
-export const STEP = -0.55, FLOOR = -1.95, SHELF = 1.5; // a firing step runs all the way round, the floor is lower still
+export const STEP = -0.55, FLOOR = -2.35, SHELF = 1.5; // a firing step runs all the way round, the floor is lower still
 const edge = (x, z) => Math.min(W - Math.abs(x), D - Math.abs(z));
 export const depth = (x, z) => { const e = edge(x, z); return e < 0 ? 0 : e < SHELF ? STEP : e < SHELF + 0.5 ? STEP + (FLOOR - STEP) * (e - SHELF) / 0.5 : FLOOR; };
 // furniture made for the house, set down on whichever level it stands over
 export const sink = (list) => list.flat(9).filter(Boolean).map((q) => { q.computeBoundingBox(); const { min: a, max: b } = q.boundingBox, e = edge((a.x + b.x) / 2, (a.z + b.z) / 2); return e < 0 ? q : q.translate(0, e < SHELF ? STEP : FLOOR, 0); });
-const CONC = ['#7c7b74', '#72716b', '#85837b', '#6b6a65'], WARN = ['#1c1e20', '#c99a2c'];
+const CONC = ['#4b4d4c', '#434544', '#525452', '#3d403f'], WARN = ['#1c1e20', '#c99a2c'];
 
 function pit() {
   const m = [], s = [], g = [], a = W - 0.14, b = D - 0.14, ia = W - SHELF, ib = D - SHELF;
   const wall = (x0, z0, x1, z1, y0, y1, n) => { const l = hyp(x1 - x0, z1 - z0), k = Math.round(l / n), along = z0 === z1; for (let i = 0; i < k; i++) { const u = (i + 0.5) / k, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u; m.push(brick(x, (y0 + y1) / 2, z, along ? l / k - 0.03 : 0.16, y1 - y0, along ? 0.16 : l / k - 0.03, any(CONC))); } };
-  m.push(brick(0, FLOOR - 0.12, 0, ia * 2 + 0.3, 0.12, ib * 2 + 0.3, '#3a3b39')); for (let x = -ia + 0.72; x < ia; x += 1.43) for (let z = -ib + 0.7; z < ib; z += 1.4) m.push(brick(x, FLOOR - 0.03, z, 1.39, 0.07, 1.36, any(['#5e605d', '#565855', '#676965']))); // floor slabs
-  for (const v of [-1, 1]) { m.push(brick(0, STEP - 0.06, v * (D - SHELF / 2), W * 2, 0.12, SHELF, '#6f6e68'), brick(v * (W - SHELF / 2), STEP - 0.06, 0, SHELF, 0.12, ib * 2, '#6f6e68')); wall(-a, v * b, a, v * b, STEP, 0.02, 1.6); wall(v * a, -b, v * a, b, STEP, 0.02, 1.6); wall(-ia, v * ib, ia, v * ib, FLOOR, STEP, 1.25); wall(v * ia, -ib, v * ia, ib, FLOOR, STEP, 1.25);
+  m.push(brick(0, FLOOR - 0.12, 0, ia * 2 + 0.3, 0.12, ib * 2 + 0.3, '#1d1f20')); for (let x = -ia + 0.72; x < ia; x += 1.43) for (let z = -ib + 0.7; z < ib; z += 1.4) m.push(brick(x, FLOOR - 0.03, z, 1.39, 0.07, 1.36, any(['#3b3e3f', '#343738', '#424546']))); // floor slabs
+  for (const v of [-1, 1]) { m.push(brick(0, STEP - 0.06, v * (D - SHELF / 2), W * 2, 0.12, SHELF, '#454847'), brick(v * (W - SHELF / 2), STEP - 0.06, 0, SHELF, 0.12, ib * 2, '#454847')); wall(-a, v * b, a, v * b, STEP, 0.02, 1.6); wall(v * a, -b, v * a, b, STEP, 0.02, 1.6); wall(-ia, v * ib, ia, v * ib, FLOOR, STEP, 1.25); wall(v * ia, -ib, v * ia, ib, FLOOR, STEP, 1.25);
     for (let i = 0; i < 30; i++) s.push(brick(-ia + (i + 0.5) * ia / 15, STEP + 0.006, v * (ib + 0.06), ia / 15, 0.02, 0.12, WARN[i % 2])); for (let i = 0; i < 20; i++) s.push(brick(v * (ia + 0.06), STEP + 0.006, -ib + (i + 0.5) * ib / 10, 0.12, 0.02, ib / 10, WARN[i % 2])); }
-  for (const [x, z, t] of [[-ia, 1.6, 0], [ia, -1.7, PI], [2.6, ib, PI / 2], [-2.4, -ib, -PI / 2]]) for (let i = 0; i < 4; i++) { const q = brick(0.17 + i * 0.27, FLOOR + (3 - i) * 0.175 + 0.18, 0, 0.27, (3 - i) * 0.35 + 0.35, 1.15, any(CONC)); m.push(q.rotateY(t).translate(x, 0, z)); }
+  for (const [x, z, t] of [[-ia, 1.6, 0], [ia, -1.7, PI], [2.6, ib, PI / 2], [-2.4, -ib, -PI / 2]]) for (let i = 0; i < 5; i++) { const q = brick(0.17 + i * 0.27, FLOOR + (4 - i) * 0.18 + 0.18, 0, 0.27, (4 - i) * 0.36 + 0.36, 1.15, any(CONC)); m.push(q.rotateY(t).translate(x, 0, z)); }
   // pipes round the lower walls, a pump, a generator, bunks, a water tank and lockers
   for (const [y, r, c] of [[-0.8, 0.055, '#8a4a2c'], [-0.98, 0.04, '#59636a'], [-1.12, 0.03, '#a8893a']]) { for (const v of [-1, 1]) s.push(rod(0, y, v * (ib - 0.14), r, r, ia * 2, c, { rz: PI / 2, n: 8 }), rod(v * (ia - 0.14), y, 0, r, r, ib * 2, c, { rx: PI / 2, n: 8 })); }
   for (const [x, z] of [[-3, ib - 0.14], [1.2, -ib + 0.14], [3.6, ib - 0.14]]) s.push(rod(x, -0.8, z, 0.09, 0.09, 0.12, '#3d444b', { rz: PI / 2, n: 10 }), rod(x, -0.66, z, 0.13, 0.13, 0.025, '#b32a20', { n: 12 }));
@@ -27,6 +27,10 @@ function pit() {
   s.push(put([rod(0, 0.55, 0, 0.42, 0.42, 1.0, '#49707f', { n: 16 }), rod(0, 0.3, 0, 0.44, 0.44, 0.05, '#2c3d45', { n: 16 }), rod(0, 0.8, 0, 0.44, 0.44, 0.05, '#2c3d45', { n: 16 }), rod(0.3, 0.2, 0.36, 0.04, 0.04, 0.2, '#b06a34', { rx: PI / 2, n: 7 })], -4.4, 2.85));
   const bunk = [0.32, 0.98].flatMap((y) => [brick(0, y, 0, 0.82, 0.06, 1.8, '#4d565c'), loft([[-0.82, 0.7, 0.12], [0.45, 0.74, 0.16], [0.82, 0.64, 0.1]], { n: 8, p: 3.4, c: any(['#4b5f4a', '#5a5446', '#46566a']), rx: PI / 2, at: [0, y + 0.1, 0] }), brick(0, y + 0.13, -0.66, 0.5, 0.1, 0.28, '#cfcabb')]); s.push(put([...bunk, ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => brick(x * 0.4, 0.62, z * 0.9, 0.05, 1.25, 0.05, '#363d42'))], -4.35, -2.35, 0));
   for (let i = 0; i < 3; i++) s.push(put([brick(0, 0.62, 0, 0.42, 1.15, 0.4, '#5d6b73'), brick(0, 0.9, 0.205, 0.26, 0.03, 0.01, '#23282d'), brick(0, 0.84, 0.205, 0.26, 0.03, 0.01, '#23282d'), brick(0.13, 0.6, 0.21, 0.03, 0.1, 0.02, '#c5ccd0')], 1.9 + i * 0.44, -2.98));
+  // steel plates bolted along the lower walls, a blast door in the back wall and alarm lamps
+  for (const v of [-1, 1]) { for (let i = 0; i < 7; i++) { const x = -ia + 0.72 + i * 1.43; s.push(brick(x, -1.72, v * (ib - 0.1), 1.3, 0.95, 0.05, any(['#39434a', '#323b41', '#414b52']))); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.push(brick(x + a * 0.56, -1.72 + b * 0.38, v * (ib - 0.13), 0.06, 0.06, 0.03, '#7d8a92')); } for (let i = 0; i < 4; i++) s.push(brick(v * (ia - 0.1), -1.72, -ib + 1.05 + i * 1.63, 0.05, 0.95, 1.45, any(['#39434a', '#323b41']))); }
+  s.push(brick(-0.4, -1.45, -ib + 0.17, 1.5, 1.72, 0.14, '#5b2620'), brick(-0.4, -1.45, -ib + 0.26, 1.24, 1.46, 0.06, '#6f3027'), rod(-0.4, -1.42, -ib + 0.36, 0.26, 0.26, 0.05, '#aab4ba', { rx: PI / 2, n: 14 }), rod(-0.4, -1.42, -ib + 0.4, 0.19, 0.19, 0.05, '#4a2420', { rx: PI / 2, n: 14 })); for (let i = 0; i < 8; i++) s.push(brick(-1.02 + i * 0.177, -0.62, -ib + 0.26, 0.177, 0.1, 0.05, WARN[i % 2]));
+  for (const x of [-1.5, 0.7]) { s.push(rod(x, -0.62, -ib + 0.18, 0.08, 0.08, 0.05, '#22282d', { n: 9 })); g.push(ball(x, -0.55, -ib + 0.18, 0.075, '#ff3018', { n: 8, m: 6 })); }
   // cage lamps
   for (const [x, z] of LAMPS) { s.push(rod(x, -0.15, z, 0.03, 0.04, 0.9, '#3a4046', { n: 6 }), rod(x, 0.42, z, 0.12, 0.05, 0.1, '#23282d', { n: 10 }), ...[0, 1, 2, 3].map((i) => rod(x + Math.cos(i * PI / 2) * 0.12, 0.27, z + Math.sin(i * PI / 2) * 0.12, 0.008, 0.008, 0.26, '#23282d', { n: 4 }))); g.push(ball(x, 0.27, z, 0.085, '#ffd9a0', { n: 9, m: 7 })); }
   // what's left of the roof: charred beams over the far corners
@@ -47,7 +51,7 @@ const WATER = { vert: 'varying vec3 w;void main(){vec4 a=modelMatrix*vec4(positi
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float wave(vec2 p){float v=n(p*1.7+t*.5)*.5+n(p*3.6-t*.7)*.25+n(p*8.+t*1.1)*.08;for(int i=0;i<8;i++){float r=distance(p,rip[i].xy),a=rip[i].z;v+=rip[i].w*exp(-a*2.2)*exp(-pow((r-a*1.5)*4.5,2.))*.55;}return v;}
 void main(){vec2 p=w.xz;float e=.045,a=wave(p),b=wave(p+vec2(e,0.)),c=wave(p+vec2(0.,e));vec3 N=normalize(vec3((a-b)*.16/e,1.,(a-c)*.16/e)),V=normalize(cameraPosition-w);float f=.04+.5*pow(1.-max(0.,dot(N,V)),4.);
-vec3 col=vec3(.035,.045,.042);for(int i=0;i<4;i++){vec3 q=vec3(mid.x+(i==0||i==2?-3.6:3.6),1.9,mid.y+(i<2?2.6:-2.6))-w;float l=length(q);vec3 H=normalize(q/l+V);col+=lamp*(pow(max(0.,dot(N,H)),260.)*5.+pow(max(0.,dot(N,H)),28.)*.09+.028*max(0.,N.y)/(.5+l*.12));}
+vec3 col=vec3(.035,.045,.042);for(int i=0;i<4;i++){vec3 q=vec3(mid.x+(i==0||i==2?-3.6:3.6),1.9,mid.y+(i<2?2.6:-2.6))-w;float l=length(q);vec3 H=normalize(q/l+V);col+=lamp*(pow(max(0.,dot(N,H)),190.)*1.3+pow(max(0.,dot(N,H)),28.)*.03+.016*max(0.,N.y)/(.5+l*.12));}
 col+=vec3(.10,.13,.17)*f;float foam=smoothstep(.62,.8,n(p*2.3+t*.12)*.7+n(p*7.-t*.2)*.35)*.22;col+=foam*vec3(.32,.31,.27);gl_FragColor=vec4(col,clamp(.42+d*1.5,.0,.88));}` };
 
 export class Bunker {
@@ -91,5 +95,5 @@ export class Bunker {
   }
   // the cleaner's bucket
   bail(k) { this.wet = Math.max(0, this.wet - k); }
-  pool() { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, d: { value: 0 }, lamp: { value: new THREE.Color(1.5, 1.05, 0.6) }, mid: { value: new THREE.Vector2() }, rip: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 9, 0)) } }, vertexShader: WATER.vert, fragmentShader: WATER.frag })); m.renderOrder = 2; this.scene.add(m); return m; }
+  pool() { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, d: { value: 0 }, lamp: { value: new THREE.Color(0.9, 0.6, 0.32) }, mid: { value: new THREE.Vector2() }, rip: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 9, 0)) } }, vertexShader: WATER.vert, fragmentShader: WATER.frag })); m.renderOrder = 2; this.scene.add(m); return m; }
 }

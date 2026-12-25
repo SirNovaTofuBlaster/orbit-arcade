@@ -5,6 +5,12 @@ const W = 6.5, D = 5, N = 46, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), 
 // the barricade's four parts: [middle, half its length, how high]
 export const WRECKS = [[-4.6, 1.75, 2.35], [-1.3, 1.6, 1.3], [2.1, 1.6, 1.35], [5.3, 1.7, 1.3]], DEEP = 0.95, WIRED = 2.7;
 export const TOWERS = [[10.6, -9.1], [-10.6, 9.1]], LAMPS = [[10.6, 9.1], [-10.6, -9.1]], PIT = [-7.45, 0];
+// Searchlights look outwards only. Each stands on a corner; the beam turns round its post and never through the slice the house is in
+const wrap = (a) => a - Math.PI * 2 * Math.floor(a / (Math.PI * 2)), HOUSED = LAMPS.map(([x, z]) => { const mid = Math.atan2(-x, -z); let w = 0; for (const [a, b] of [[-7.2, -5.7], [7.2, -5.7], [-7.2, 5.7], [7.2, 5.7]]) { const o = wrap(Math.atan2(a - x, b - z) - mid + Math.PI) - Math.PI; w = Math.max(w, Math.abs(o)); } return [mid, Math.min(1.5, w + 0.12)]; });
+export const sweep = (i, b, [tx, tz], dt) => {
+  const [x, z] = LAMPS[i], [mid, w] = HOUSED[i], far = (o) => Math.min(Math.PI * 2 - w, Math.max(w, o)), want = far(wrap(Math.atan2(tx - x, tz - z) - mid)), R = Math.min(24, Math.max(4.5, hyp(tx - x, tz - z)));
+  if (b.o === undefined) { b.o = want; b.r = R; } const turn = want - b.o, out = R - b.r; b.o += Math.sign(turn) * Math.min(Math.abs(turn), 0.75 * dt); b.r += Math.sign(out) * Math.min(Math.abs(out), 7 * dt); b.x = x + Math.sin(mid + b.o) * b.r; b.z = z + Math.cos(mid + b.o) * b.r;
+};
 export class Yard {
   constructor() { this.h = new Float32Array(N); this.fill = [0, 0, 0, 0]; this.stack = []; this.works = null; this.wear = { fence: new Float32Array(N), wire: new Float32Array(N), trench: new Float32Array(N), cars: new Float32Array(16) }; }
   // which metre of wall a spot belongs to, and how far out it is

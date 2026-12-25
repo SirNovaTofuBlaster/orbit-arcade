@@ -13,7 +13,7 @@ export class World {
     const n = city.n; this.c = city; city.wx = new Float32Array(n); city.wy = new Float32Array(n); city.wz = new Float32Array(n); this.alive = new Uint8Array(n).fill(1); this.hp = new Float32Array(n); this.str = new Float32Array(n); this.harm = new Float32Array(n); this.heat = new Float32Array(n); this.mats = city.MAT.map((k) => MATS[k]);
     let worth = 0; for (let i = 0; i < n; i++) worth += this.mats[city.mat[i]].value; this.rate = 3.6e6 / worth; // every city is worth the same, rich or poor
     for (let i = 0; i < n; i++) this.hp[i] = this.str[i] = this.mats[city.mat[i]].strength * (city.tough || 1);
-    this.t = 0; this.money = 0; this.domino = 1; this.falling = false; this.quakes = []; this.flames = []; this.twist = null; this.lost = 0; this.events = []; this.dirty = new Set(); this.groups = []; this.checks = []; this.waves = []; this.fires = []; this.jobs = []; this.holes = []; this.count = 0; this.total = n;
+    this.t = 0; this.money = 0; this.domino = 1; this.falling = false; this.quakes = []; this.flames = []; this.twist = null; this.lost = 0; this.events = []; this.dirty = new Set(); this.groups = []; this.checks = []; this.under = []; this.waves = []; this.fires = []; this.jobs = []; this.holes = []; this.count = 0; this.total = n;
     for (const b of city.buildings) { b.left = b.count; b.value = 0; b.load0 = b.lv0 = null; this.levels(b, true); b.kids = new Map(); for (const [on, e] of b.extras) { if (!b.kids.has(on)) b.kids.set(on, []); b.kids.get(on).push(e); } }
     // which buildings stand near a spot
     this.T = Math.ceil(city.size / TILE) + 2; this.tiles = Array.from({ length: this.T * this.T }, () => []); const at = (v) => clamp(Math.floor((v + city.half) / TILE) + 1, 0, this.T - 1);
@@ -104,10 +104,16 @@ export class World {
     const d = Math.sqrt(best), tr = clamp(r * 0.22, 2.6, 9), m = Math.ceil(r * 1.6 / RUB) + 4; if (d > r * 0.55) { const ux = (x - wx) / d, uz = (z - wz) / d; for (let q = -tr; q < d - r * 0.45; q += tr * 0.55) { this.dig(wx + ux * q, wz + uz * q, tr, 1.3 + tr * 0.22, true); flood = true; } }
     F.wake(Math.min(ci, (wx + h) / RUB) - m, Math.min(ck, (wz + h) / RUB) - m, Math.max(ci, (wx + h) / RUB) + m, Math.max(ck, (wz + h) / RUB) + m); return flood;
   }
+  // nothing stays up once the earth under it has gone: ground floors, floorboards and the wreckage lying on them go down with it
+  undermine(x, z, r) {
+    const C = this.c; this.frame?.undermine(x, z, r);
+    for (const b of C.buildings) { if (b.fine || b.bridge || b.left <= 0 || Math.abs(b.x - x) > r + b.w / 2 || Math.abs(b.z - z) > r + b.d / 2) continue; for (let q = 0; q < b.nx * b.nz; q++) { const c = b.grid[q]; if (c < 0 || this.alive[c] !== 1) continue; const o = this.ri(C.x[c], C.z[c]); if (o >= 0 && this.gnd[o] < -1.2) this.loose(c, rnd(-1.5, 1.5), 0, rnd(-1.5, 1.5)); } }
+  }
   dig(x, z, r, deep, plain) {
     const h = this.RN * RUB / 2, n = Math.ceil(r * 1.7 / RUB) + 1, ci = Math.floor((x + h) / RUB), ck = Math.floor((z + h) / RUB), F = this.flood, sd = seedOf(x, z) * 40; let wet = false; this.events.push({ type: 'crater', x, z, r, deep, plain, sd }); F.mark(ci - n, ck - n, ci + n, ck + n);
     for (let i = -n; i <= n; i++) for (let k = -n; k <= n; k++) { const a = ci + i, b = ck + k; if (a < 0 || b < 0 || a >= this.RN || b >= this.RN) continue; const qx = (a + 0.5) * RUB - h - x, qz = (b + 0.5) * RUB - h - z, o = a + b * this.RN; if (qx * qx + qz * qz > r * r * 2.9) continue; const H = this.c.home; let hold = 1; if (H) { hold = Math.max(Math.abs((a + 0.5) * RUB - h - H.x) - 6.5, Math.abs((b + 0.5) * RUB - h - H.z) - 5); hold = clamp((hold - 9.3) / 3.2, 0, 1); hold *= hold * (3 - 2 * hold); if (!hold) continue; } const [down, up] = bowl(qx, qz, r, deep, sd); if (down > 0.05) { if (F.src[o]) { if (down < 0.4) continue; F.part(o); wet = true; } this.gnd[o] = Math.min(this.gnd[o], -down * hold); if (F.h[o] > 0.02) wet = true; } else if (!plain && up > 0.08 && this.gnd[o] >= -0.02 && !F.src[o] && !F.run[o]) this.gnd[o] = Math.max(this.gnd[o], up * hold); }
     if (wet) F.wake(ci - n, ck - n, ci + n, ck + n); // water round a new hole falls into it
+    this.under.push([x, z, r * 1.7]);
   }
   // the river falls into a hole cut across it. Faster than in life, so a crater is a lake within minutes, not hours
   torrent(x, z, r) {
@@ -183,7 +189,7 @@ export class World {
   }
 
   // ---------- one step ----------
-  step(dt) {
+  step(dt) { if (this.under.length) this.undermine(...this.under.shift());
     this.t += dt; this.dust = 0; if ((this.tick = (this.tick || 0) + 1) % 2 === 0) { if (this.flood.on && this.tick % 60 === 0) this.solid(); if (this.tick % 60 === 30) this.cool(1); this.flood.step(1 / 30); for (const c of this.flood.fast) this.events.push({ type: 'spray', x: (c % this.RN + 0.5) * RUB - this.RN * RUB / 2, y: this.gnd[c] + this.flood.h[c], z: (Math.floor(c / this.RN) + 0.5) * RUB - this.RN * RUB / 2 }); this.flood.fast.length = 0; } if (this.jobs.length) { const now = this.jobs.filter((j) => j.t <= this.t); this.jobs = this.jobs.filter((j) => j.t > this.t); for (const j of now) j.fn(); }
     this.waves = this.waves.filter((w) => this.moveWave(w, dt)); if (this.checks.length) { const now = this.checks.filter((c) => c.t <= this.t); this.checks = this.checks.filter((c) => c.t > this.t); for (const c of now) this.settle(c.b); } this.groups = this.groups.filter((g) => this.moveGroup(g, dt)); this.pull(dt); this.moveQuakes(dt); this.moveFlames(dt); this.moveTwist(dt); this.moveChunks(dt); this.frame?.step(dt); this.moveProps(dt); for (const f of this.fires) f.t -= dt; this.fires = this.fires.filter((f) => f.t > 0).slice(-140);
   }

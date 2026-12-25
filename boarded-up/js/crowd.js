@@ -138,7 +138,7 @@ class Ink {
   }
   // the trench cuts one hole in the street, the bunker another one inside it
   gap(on, deep) {
-    if (deep && !this.cut2) { const F = this.frame, H = WIDE / 2, out = [[-H, -H, H, -10.1], [-H, 10.1, H, H], [-H, -10.1, -11.6, 10.1], [11.6, -10.1, H, 10.1]], round = (x, z, X, Z) => [[-X, -Z, X, -z], [-X, z, X, Z], [-X, -z, -x, z], [x, -z, X, z]]; this.cut2 = [F([...out, ...round(6.6, 5.1, 9.8, 8.3)], 0.035), F(round(6.6, 5.1, H, H), 0.035), F([[-5, -3.5, 5, 3.5]], -1.905), F(round(5, 3.5, 6.36, 4.86), -0.525)]; for (const m of this.cut2) { this.sheets.push(m); m.position.x = this.x; m.position.z = this.z; } }
+    if (deep && !this.cut2) { const F = this.frame, H = WIDE / 2, out = [[-H, -H, H, -10.1], [-H, 10.1, H, H], [-H, -10.1, -11.6, 10.1], [11.6, -10.1, H, 10.1]], round = (x, z, X, Z) => [[-X, -Z, X, -z], [-X, z, X, Z], [-X, -z, -x, z], [x, -z, X, z]]; this.cut2 = [F([...out, ...round(6.6, 5.1, 9.8, 8.3)], 0.035), F(round(6.6, 5.1, H, H), 0.035), F([[-5, -3.5, 5, 3.5]], -2.305), F(round(5, 3.5, 6.36, 4.86), -0.525)]; for (const m of this.cut2) { this.sheets.push(m); m.position.x = this.x; m.position.z = this.z; } }
     this.parts[0].visible = !on && !deep; this.parts[1].visible = !deep; this.cut.visible = on && !deep; this.cut2?.forEach((m, i) => { m.visible = !!deep && (i > 1 || !!on === !i); });
   }
   move(h) { this.x = h.x; this.z = h.z; this.muck.fill(0); for (const m of this.sheets) { m.position.x = h.x; m.position.z = h.z; } this.list = []; this.wipe = true; }
