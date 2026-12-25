@@ -1,0 +1,42 @@
+// The K9 handler's German shepherd: a scanned dog (see ../people/LICENSE.txt) with a harness, bent on the processor because there is only one.
+import * as THREE from '../../shared/vendor/three-kit.js';
+const DIR = new URL('../people/', import.meta.url), SX = 0.0456, SY = 0.3971, HX = 0.0391, NECK = 0.3887, NZ = 0.0037, AZ = 0.0429, UL = 0.1246, LL = 0.1655, FLAT = Math.PI / 2, SIZE = 1.3;
+// where each joint sits on the scan, which stands on its tail with its legs forward
+const J = [[0, 0, 0], [0, NECK, NZ], [SX, SY, AZ], [SX, SY, AZ + UL], [-SX, SY, AZ], [-SX, SY, AZ + UL], [HX, 0, 0], [HX, 0, LL], [-HX, 0, 0], [-HX, 0, LL]];
+const picture = async () => { const im = new Image(); im.src = new URL('hound.webp', DIR).href; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+// across: once round the chest. up: from the hips to the nose
+const strap = () => { const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'), Y = (v) => 512 - (v + 0.1) / 0.7 * 512, band = (a, b, col) => { x.fillStyle = col; x.fillRect(0, Y(b), 128, Y(a) - Y(b)); }; band(0.13, 0.33, '#4d5233'); band(0.13, 0.142, '#2c2f1f'); band(0.318, 0.33, '#2c2f1f'); band(0.19, 0.212, '#23251a'); band(0.262, 0.284, '#23251a'); x.fillStyle = '#b9b48c'; x.fillRect(20, Y(0.25), 18, 12); x.fillRect(90, Y(0.25), 18, 12); band(0.425, 0.445, '#5b3a20'); x.fillStyle = '#d2b86a'; x.fillRect(58, Y(0.443), 12, 10); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+export class Dog {
+  constructor(scene) { this.root = new THREE.Group(); this.root.visible = false; scene.add(this.root); this.w = 0; this.sit = 0; this.v = 0; this.bow = 0; this.turn = 0; this.B = J.map(() => new THREE.Matrix4()); this.T = new THREE.Matrix4(); this.R = new THREE.Matrix4(); this.E = new THREE.Euler(); }
+  async load() {
+    if (this.asked) return; this.asked = true; const [buf, tex] = await Promise.all([fetch(new URL('dog.bin', DIR)).then((r) => r.arrayBuffer()), picture()]), d = new DataView(buf), n = d.getUint32(0, true), m = d.getUint32(4, true), P = this.P = new Float32Array(n * 3), N = this.N = new Float32Array(n * 3), U = new Float32Array(n * 2), S = new Float32Array(n * 2), W = this.W = new Float32Array(n * 3), out = this.out = new Float32Array(n * 3), nor = this.nor = new Float32Array(n * 3), over = this.over = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const o = 8 + i * 16; for (let a = 0; a < 3; a++) { P[i * 3 + a] = d.getInt16(o + a * 2, true) / 16000; N[i * 3 + a] = d.getInt8(o + 10 + a) / 127; } U[i * 2] = d.getUint16(o + 6, true) / 65535; U[i * 2 + 1] = d.getUint16(o + 8, true) / 65535; const w = d.getUint8(o + 14); W.set([w >> 4, w & 15, d.getUint8(o + 15) / 255], i * 3); S[i * 2] = 0.5 + Math.atan2(P[i * 3], -P[i * 3 + 2] - 0.02) / Math.PI / 2; const leg = (w >> 4) > 1 && d.getUint8(o + 15) > 150 && P[i * 3 + 2] > 0.09; S[i * 2 + 1] = leg ? 0 : (P[i * 3 + 1] + 0.1) / 0.7; }
+    this.n = n; const ix = new THREE.BufferAttribute(new Uint16Array(buf.slice(8 + n * 16, 8 + n * 16 + m * 2)), 1), geo = (pos, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); return g; };
+    this.g = geo(out, U); this.h = geo(over, S); const fur = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.42, roughness: 0.85, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.09 }), kit = new THREE.MeshStandardMaterial({ map: strap(), alphaTest: 0.5, roughness: 0.8 });
+    for (const [g, mat] of [[this.g, fur], [this.h, kit]]) { const q = new THREE.Mesh(g, mat); q.frustumCulled = false; q.castShadow = q.receiveShadow = true; this.root.add(q); } this.ready = true;
+  }
+  joint(b, from, x, y, z, rx, ry = 0, rz = 0) { this.R.makeRotationFromEuler(this.E.set(rx, ry, rz)).setPosition(x, y, z); this.B[b].multiplyMatrices(from, this.R); }
+  draw(d, hx, hz, ground, t, dt) {
+    if (!d) { this.root.visible = false; return; } this.load().catch((e) => console.warn('dog', e)); if (!this.ready) return; const r = this.root, ease = (k) => 1 - Math.exp(-dt * k), jump = d.y > 0.03;
+    if (this.px !== undefined) { const v = Math.min(14, Math.hypot(d.x - this.px, d.z - this.pz) / Math.max(dt, 1e-3)); this.v += (v - this.v) * ease(9); } this.px = d.x; this.pz = d.z; this.turn += Math.atan2(Math.sin(d.f - this.turn), Math.cos(d.f - this.turn)) * ease(13);
+    const go = Math.min(1, this.v / 1.6), run = Math.max(0, Math.min(1, (this.v - 3.4) / 2.6)); this.w += dt * (2.2 + this.v * (2.9 - run * 1.1)) * go; this.sit += ((d.mode === 3 && go < 0.2 ? 1 : 0) - this.sit) * ease(6); this.bow += ((d.mode === 2 ? 1 : 0) - this.bow) * ease(16);
+    const w = this.w, s = this.sit, bite = this.bow, bark = d.mode === 4 ? Math.max(0, Math.sin(t * 15)) : 0, tug = bite * Math.sin(t * 24), breath = Math.sin(t * 5) * 0.004 * (1 - go), gal = run * go, amp = go * (0.42 + run * 0.35); r.visible = true; r.position.set(hx + d.x, ground + 0.05 + d.y, hz + d.z); r.rotation.y = this.turn; r.scale.setScalar(SIZE);
+    const up = s * 0.72 + bite * -0.1 + gal * Math.sin(w) * 0.13 + bark * 0.07 + (jump ? 0.3 : 0), hip = 0.355 - s * 0.225 + Math.abs(Math.sin(w)) * 0.018 * go * (1 - run) + gal * Math.cos(w) * 0.03 + breath, pitch = FLAT - up, B = this.B, I = this.T.identity();
+    this.joint(0, I, 0, hip, -0.2 - s * 0.03 + bite * 0.05 * Math.sin(t * 13), pitch, tug * 0.05, 0);
+    this.joint(1, B[0], 0, NECK, NZ, -FLAT + up * 0.85 - s * 0.1 + bite * 0.3 - bark * 0.35 + go * 0.12 + Math.sin(w) * 0.05 * go, bite * 0 + (1 - go) * (1 - bite) * Math.sin(t * 0.6) * 0.22, tug * 0.4 + (1 - go) * (1 - bite) * Math.sin(t * 0.9) * 0.05);
+    for (let i = 0; i < 2; i++) {
+      const o = i ? -1 : 1, tr = o > 0 ? 0 : Math.PI, f = w + tr * (1 - run) + run * i * 0.55, h = w + (Math.PI - tr) * (1 - run) + run * (Math.PI * 0.8 + i * 0.45), sf = Math.sin(f), sh = Math.sin(h), lf = Math.max(0, Math.cos(f)) * go, lh = Math.max(0, Math.cos(h)) * go;
+      this.joint(2 + i * 2, B[0], o * SX, SY, AZ, -pitch - sf * amp - lf * 0.25 - (jump ? 0.7 : 0) + bite * -0.15 * o + s * 0.02, 0, 0); this.joint(3 + i * 2, B[2 + i * 2], 0, -UL, 0, lf * (0.9 + run * 0.4) + (jump ? 0.9 : 0), 0, 0);
+      this.joint(6 + i * 2, B[0], o * HX, 0, 0, -pitch - sh * amp - s * 1.28 + (jump ? 0.7 : 0) - lh * 0.2, 0, s * o * 0.16); this.joint(7 + i * 2, B[6 + i * 2], 0, -LL, 0, s * 1.0 + lh * (0.65 + run * 0.4), 0, 0);
+    }
+    // legs and head were scanned lying along the ground: stand them up as they are hung on
+    const M = B.map((b, i) => { const a = b.elements; return i ? [a[0], a[8], -a[4], a[1], a[9], -a[5], a[2], a[10], -a[6], a[12], a[13], a[14]] : [a[0], a[4], a[8], a[1], a[5], a[9], a[2], a[6], a[10], a[12], a[13], a[14]]; });
+    const { P, N, W, out, nor, over, n } = this, wag = (1 - bite) * (go < 0.3 ? 0.5 * Math.sin(t * (s > 0.5 ? 7 : 10)) : 0.16 * Math.sin(w * 2)), lift = gal * 0.5 - s * 0.5;
+    for (let i = 0; i < n; i++) {
+      const k = i * 3, a = W[k], b = W[k + 1], u = W[k + 2]; let px = P[k], py = P[k + 1], pz = P[k + 2]; const nx = N[k], ny = N[k + 1], nz = N[k + 2]; if (py < -0.09 && a < 1) { const l = -0.09 - py; px += l * l * wag * 6; pz -= l * lift; }
+      let x = 0, y = 0, z = 0, ex = 0, ey = 0, ez = 0; for (let q = 0; q < 2; q++) { const c = q ? 1 - u : u; if (c < 0.004) continue; const v = q ? b : a, m = M[v], j = J[v], X = px - j[0], Y = py - j[1], Z = pz - j[2]; x += c * (m[0] * X + m[1] * Y + m[2] * Z + m[9]); y += c * (m[3] * X + m[4] * Y + m[5] * Z + m[10]); z += c * (m[6] * X + m[7] * Y + m[8] * Z + m[11]); ex += c * (m[0] * nx + m[1] * ny + m[2] * nz); ey += c * (m[3] * nx + m[4] * ny + m[5] * nz); ez += c * (m[6] * nx + m[7] * ny + m[8] * nz); }
+      out[k] = x; out[k + 1] = y; out[k + 2] = z; nor[k] = ex; nor[k + 1] = ey; nor[k + 2] = ez; over[k] = x + ex * 0.009; over[k + 1] = y + ey * 0.009; over[k + 2] = z + ez * 0.009;
+    }
+    for (const g of [this.g, this.h]) { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
+  }
+}

@@ -14,7 +14,7 @@ export function pack(s) {
 }
 // events carry whole objects on the host; send ids instead. A crowded moment drops the least important ones
 export function slim(e, s) { const o = {}; for (const k in e) { const v = e[k]; if (k === 'z' && v && typeof v === 'object') { o.z = v.id & 65535; o.zf = v.fall; } else if (k === 'm' || (k === 'o' && v && typeof v === 'object')) { const i = s.men.indexOf(v); o[k] = i >= 0 ? i : v?.k === 'turret' ? 10 + Math.max(0, s.turrets.findIndex((q) => q.m === v)) : -1; } else if (k === 'ends' || k === 'pts') o.ends = v.map((q) => q.map(r2)); else o[k] = typeof v === 'number' ? r2(v) : v; } return o; }
-const PLACES = new Set(['strike', 'blast', 'flame', 'splat', 'freeze', 'flash', 'dive', 'rocket', 'missile', 'crate', 'jolt', 'snap', 'netted']), MINOR = new Set(['hit', 'scratch', 'knock', 'thud', 'shock', 'saw', 'jolt']);
+const PLACES = new Set(['strike', 'blast', 'flame', 'splat', 'freeze', 'flash', 'dive', 'rocket', 'missile', 'crate', 'jolt', 'snap', 'netted', 'sizzle', 'storm']), MINOR = new Set(['hit', 'scratch', 'knock', 'thud', 'shock', 'saw', 'jolt']);
 export function trim(list) { let n = 0; return list.length < 40 ? list : list.filter((e) => !MINOR.has(e.type) || ++n % 3 === 0 && n < 135); }
 
 export class Mirror {
