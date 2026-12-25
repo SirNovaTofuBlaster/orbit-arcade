@@ -2,12 +2,12 @@
 // flow map to follow, thought about every third step. Near the house, or as soon as anything hurts them, the full rules in sim.js take over.
 import { hyp } from './hyp.js';
 import { Flow } from './nav.js';
-import { BOARDS, KINDS, PARTS, sized, round } from './sim.js';
+import { BOARDS, KINDS, PARTS, fierce, sized, round, tough } from './sim.js';
 const TAU = Math.PI * 2, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), W = 6.5, D = 5;
-export const REACH = 140, MOST = 6000, SIZE = 1.3, GN = 224, GATES = 7; // how far out they come from, how many can be alive, and the squares they are sorted into
+export const REACH = 140, MOST = 10000, SIZE = 1.3, GN = 224, GATES = 7; // how far out they come from, how many can be alive, and the squares they are sorted into
 const EASY = new Set(['walker', 'runner', 'crawler']), ODD = new Set(['spitter', 'leaper', 'screamer', 'goliath']), out = [0, 0];
 // how many come in which wave
-const SIZES = [[1, 150], [5, 600], [10, 2000], [20, 5000], [26, 6000]];
+const SIZES = [[1, 150], [5, 600], [10, 2000], [20, 5000], [30, 7500], [40, 10000], [60, 14000], [100, 20000]];
 // how close two of them stand, as a share of their sizes. They push shoulder to shoulder
 const TIGHT = 0.245, LIFT = 0.92, CROWDED = 13;
 export class Swarm {
@@ -20,9 +20,9 @@ export class Swarm {
   // ---------- who comes ----------
   // Far more of them, but no more danger: each walker, runner and crawler is swapped for several weaker ones that share its health, its pay and what it leaves behind. The special ones stay as they are
   grow(list, w) {
-    const n = list.length, i = Math.min(SIZES.length - 2, SIZES.findLastIndex((q) => q[0] <= w)), [a, b] = SIZES.slice(i, i + 2), all = Math.max(n, Math.round(a[1] + (b[1] - a[1]) * Math.min(1, (w - a[0]) / (b[0] - a[0])))), easy = list.reduce((s, k) => s + (EASY.has(k) ? 1 : 0), 0), k = clamp((all - (n - easy)) / Math.max(1, easy), 1, 12), o = []; let owe = 0;
+    const n = list.length, i = Math.min(SIZES.length - 2, SIZES.findLastIndex((q) => q[0] <= w)), [a, b] = SIZES.slice(i, i + 2), all = Math.max(n, Math.round(a[1] + (b[1] - a[1]) * Math.min(1, (w - a[0]) / (b[0] - a[0])))), easy = list.reduce((s, k) => s + (EASY.has(k) ? 1 : 0), 0), k = clamp((all - (n - easy)) / Math.max(1, easy), 1, 24), o = []; let owe = 0;
     for (const kind of list) { if (!EASY.has(kind)) { o.push({ kind, w }); continue; } owe += k; while (owe >= 1) { owe--; o.push({ kind, w, share: 1 / k, harm: Math.max(1 / k, Math.min(1, n / 400)) }); } }
-    this.rate = o.length / Math.max(n * Math.max(0.025, 0.24 - w * 0.024), o.length / 130); return o;
+    this.rate = o.length / Math.max(n * Math.max(0.025, 0.24 - w * 0.024), o.length / (90 + Math.min(190, w * 9))); return o;
   }
   // somewhere far down a street that can't be seen
   place(a, b, turn, wide, unseen = true) {
@@ -42,8 +42,8 @@ export class Swarm {
   }
   id() { const { s, taken } = this; let id = s.id++ & 65535; while (taken[id]) id = s.id++ & 65535; taken[id] = 1; return id; }
   body(kind, w, share, harm, x, z, grp) {
-    const K = KINDS[kind], id = this.id(), lost = {}, hp = K.hp * 1.17 ** (w - 1) * share, ph = {}; for (const p of PARTS) ph[p] = (p === 'head' ? 20 * (K.helmet || 1) : 13) * (K.tough || 1) * 1.135 ** (w - 1) * share; if (kind === 'crawler') { lost.legL = true; if (Math.random() < 0.6) lost.legR = true; }
-    return this.adopt({ id, kind, w, K, share, harm, x, z, vx: 0, vz: 0, y: 0, hp, max: hp, might: 1.075 ** (w - 1) * harm, size: sized(kind, id), speed: K.speed * rnd(0.82, 1.2) * Math.min(1.75, 1 + w * 0.035), face: Math.atan2(s0(this, x, z), out[1]), phase: rnd(TAU), lost, ph, state: 'walk', way: -1, cool: rnd(1), stun: 0, burn: 0, crawl: kind === 'crawler', look: rnd(1), wounds: 0, headless: 0, act: 0, air: 0, hop: 0, frozen: 0, mark: 0, rage: 0, side: rnd(-1, 1), maim: kind === 'crawler' }, grp);
+    const K = KINDS[kind], id = this.id(), lost = {}, hp = K.hp * tough(w) * share, ph = {}; for (const p of PARTS) ph[p] = (p === 'head' ? 20 * (K.helmet || 1) : 13) * (K.tough || 1) * 1.135 ** (w - 1) * share; if (kind === 'crawler') { lost.legL = true; if (Math.random() < 0.6) lost.legR = true; }
+    return this.adopt({ id, kind, w, K, share, harm, x, z, vx: 0, vz: 0, y: 0, hp, max: hp, might: fierce(w) * harm, size: sized(kind, id), speed: K.speed * rnd(0.82, 1.2) * Math.min(1.75, 1 + w * 0.035), face: Math.atan2(s0(this, x, z), out[1]), phase: rnd(TAU), lost, ph, state: 'walk', way: -1, cool: rnd(1), stun: 0, burn: 0, crawl: kind === 'crawler', look: rnd(1), wounds: 0, headless: 0, act: 0, air: 0, hop: 0, frozen: 0, mark: 0, rage: 0, side: rnd(-1, 1), maim: kind === 'crawler' }, grp);
   }
   // everything the horde needs to know about one of them, always in the same order so the browser can keep it fast
   adopt(q, grp = Math.floor(rnd(GATES))) { q.dead = false; q.deadT = 1e-9; q.gone = false; q.burst = false; q.pile = false; q.fall = 0; q.sawn = 1e-9; q.lit = 1e-9; q.zapped = 1e-9; q.dug = 0; q.by = null; q.burner = null; q.toxBy = null; q.climb = 1e-9; q.yell = 3 + 1e-9; q.shut = 0; q.maim = q.maim || false; q.mob = true; q.slot = this.slot = (this.slot + 1) % 60; q.grp = grp; q.wx = 1e-9; q.wz = 1e-9; q.turn = 1e-9; q.snag = 0; q.gy = Math.max(-8, this.s.floor(q.x, q.z)) + 1e-9; q.y = q.gy; q.lift = 1e-9; q.layer = 0; q.upT = 1e-9; q.hurry = 1e-9; q.cl = 1e-9; q.idle = rnd(3); q.px = q.x; q.pz = q.z; q.zap = 0; q.jolt = 0; q.toxic = 0; q.over = false; q.swing = 0; q.hy = 1e-9; q.weave = rnd(TAU); q.odd = ODD.has(q.kind); return q; }
@@ -67,7 +67,7 @@ export class Swarm {
     for (let i = 0; i < n; i++) {
       const q = Z[i]; if (q.dead) continue; alive++; if (!q.mob) this.adopt(q); const lx = q.x - hx, lz = q.z - hz, far = lx > 24 || lx < -24 || lz > 24 || lz < -24;
       if (q.state !== 'walk' || q.stun > 0 || q.burn > 0 || q.air > 0 || q.headless || q.frozen > 0 || q.pin > 0 || q.fear > 0 || q.float > 0 || q.toxic > 0 || q.act > 0 || q.swing > 0 || q.odd && !far) { s.shamble(q, dt); if (q.layer && q.state !== 'walk') q.layer = 0; if (q.dead) continue; q.lift += (q.layer * LIFT - q.lift) * ease; if (q.state === 'walk' && !q.over) { q.gy = q.y - q.hop; q.y += q.lift; } q.hurry *= 0.96; continue; }
-      const P = far ? 3 : 2; if ((q.slot + F) % P === 0) { this.steer(q, dt * P, lx, lz); if (q.gone) continue; }
+      const P = !far ? 2 : n > 2500 && (lx > 48 || lx < -48 || lz > 48 || lz < -48) ? 6 : n > 5000 ? 4 : 3; if ((q.slot + F) % P === 0) { this.steer(q, dt * P, lx, lz); if (q.gone) continue; }
       if (q.vx || q.vz) { q.vx *= decay; q.vz *= decay; q.x += q.vx * dt; q.z += q.vz * dt; if (q.vx * q.vx + q.vz * q.vz < 1e-4) q.vx = q.vz = 0; }
       const k = 1 - q.snag, vx = q.wx * k, vz = q.wz * k; q.x += vx * dt; q.z += vz * dt; q.phase += (Math.sqrt(vx * vx + vz * vz) + 0.12) * dt * 5.2 / q.size; q.face += q.turn * dt; q.lift += (q.layer * LIFT - q.lift) * ease; q.y += (q.gy + q.lift - q.y) * ease;
     } this.alive = alive;
