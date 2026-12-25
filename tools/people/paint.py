@@ -20,11 +20,13 @@ def camo(a,cols):
     for i,c in enumerate(cols[1:]):
         g=np.array(Image.fromarray(np.uint8(rng.integers(0,255,(26,26)))).resize((w,h),Image.BICUBIC)); m=(g>[150,165,180][i])[...,None]; out=np.where(m,dye(a,c,1,1.5,.35),out)
     return out
-for k in sys.argv[2:] or 'tank bomber chemist sniper healer scavenger k9 pyro commander brawler trapper gunslinger volt'.split():
+for k in sys.argv[2:] or 'tank samurai gunner bomber chemist sniper healer scavenger k9 pyro commander brawler trapper gunslinger volt'.split():
     f=f'{D}/{k}.webp'; a=np.array(Image.open(f).convert('RGBA')).astype(float); B=cell(a,0); S=skin(B)[...,None]
     if k=='tank': r=regions(k); B[:]=np.where((r>=5)[...,None],dye(B,(58,74,108)),np.where(S&(r[...,None]>=3),B,dye(B,(64,84,124),1,1.4,.3)))
+    if k=='samurai': r=regions(k)[...,None]; B[:]=np.where(r==6,dye(B,(34,28,26),1,.5),B)
+    if k=='gunner': B[:]=np.where(S,B,dye(B,(122,118,78),1,2.6,.32))
     if k=='bomber': H=cell(a,2); H[:]=dye(H,(236,178,30),1,1.0,.35)
-    if k=='chemist': r=regions(k)[...,None]; B[:]=np.where(S&(r==4),dye(B,(30,34,36)),dye(B,(46,176,166),.92,1.15,.2))
+    if k=='chemist': r=regions(k)[...,None]; B[:]=np.where(S&(r==4),dye(B,(30,34,36)),np.where(r==6,dye(B,(38,44,46),1,.8),dye(B,(46,176,166),.92,1.15,.2)))
     if k=='sniper': B[:]=np.where(S,B,camo(B,[(98,104,66),(62,72,42),(120,110,76),(44,46,32)])); E=cell(a,3); E[:]=dye(E,(84,88,60)); 
     if k=='healer': B[:]=np.where(S,B,np.where(lum(B)>.55,B,dye(B,(70,160,150),.7)))
     if k=='scavenger': r=regions(k)[...,None]; B[:]=np.where(S&(r>=4)&(r<5),B,np.where(r>=5,dye(B,(104,92,70),.8),dye(B,(120,92,62),.75))); B[...,:3]+=cloth(B.shape,8)
@@ -35,6 +37,6 @@ for k in sys.argv[2:] or 'tank bomber chemist sniper healer scavenger k9 pyro co
         r=regions(k)[...,None]; l=np.clip(lum(B),.15,1); shade=np.array(Image.fromarray(np.uint8(l[...,0]*255)).filter(ImageFilter.GaussianBlur(2)))[...,None]/255.; top=np.array((52,46,42))*(.45+shade)+cloth(B.shape); leg=np.array((70,62,48))*(.45+shade)+cloth(B.shape); boot=np.array((44,34,27))*(.45+shade)+cloth(B.shape,5); fig=np.array((92,60,38))*(.4+shade)
         B[...,:3]=np.where(r==1,top,np.where(r==5,leg,np.where(r==6,boot,np.where(r==4,B[...,:3]*.72+fig*.28,B[...,:3]*.93))))
     if k=='trapper': B[:]=np.where(S,B,camo(B,[(116,112,74),(78,84,48),(92,70,44),(48,50,32)])); E=cell(a,3); E[:]=dye(E,(92,76,50))
-    if k=='gunslinger': r=regions(k)[...,None]; B[:]=np.where(S&(r==4),B,np.where(r==6,dye(B,(70,46,30)),np.where(r==5,dye(B,(74,66,58),.8),dye(B,(112,72,44),1,2.2,.25)))); B[...,:3]+=cloth(B.shape,7)
+    if k=='gunslinger': r=regions(k)[...,None]; B[:]=np.where(S&(r==4),B,np.where(r==6,dye(B,(70,46,30)),np.where(r==5,dye(B,(74,66,58),.8),np.where(S,dye(B,(104,66,40),1,.6,.25),dye(B,(112,72,44),1,2.2,.25))))); B[...,:3]+=cloth(B.shape,7)
     if k=='volt': r=regions(k)[...,None]; B[:]=np.where(S&(r==4),dye(B,(190,96,30)),np.where((r==6),dye(B,(40,38,40)),dye(B,(240,186,24),1,1.7,.35)))
     Image.fromarray(np.uint8(np.clip(a,0,255))).save(f,quality=84,method=6)
