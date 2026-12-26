@@ -114,7 +114,9 @@ h1 { font-size: 27px; margin-right: 10px; }
 .phone .play #game { display: block; padding: 0; }
 .phone .play #frame { position: fixed; inset: 0; width: auto; height: auto; min-height: 0; max-height: none; aspect-ratio: auto; border-radius: 0; }
 .phone .wavebox { left: var(--sl); top: var(--st); font-size: 14px; } .phone .wavebox .big { font-size: 26px; } .phone .prog { width: 118px; margin: 4px 0 3px; }
-.phone .news { left: var(--sl); top: calc(var(--st) + 84px); font-size: 14px; } .phone .news div { padding: 3px 10px; } .phone .news div:nth-last-child(n+3) { display: none; }
+.phone .chart { position: absolute; z-index: 1; left: var(--sl); top: calc(var(--st) + 84px); width: 108px; padding: 0; border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; background: #0a1015cc; } .phone .chart .map { background: none; }
+.phone .chart .ok { color: #46c46a; } .phone .chart .mid { color: #f2b84b; } .phone .chart .bad { color: #ff5a48; }
+.phone .news { left: var(--sl); top: calc(var(--st) + 164px); font-size: 14px; } .phone .news div { padding: 3px 10px; } .phone .news div:nth-last-child(n+3) { display: none; }
 .phone .boss { top: var(--st); width: 180px; } .phone .boss .big { font-size: 19px; }
 .phone .tr { right: var(--sr); top: var(--st); } .phone .tr .red { padding: 0 14px; font-size: 18px; }
 .phone .tools { right: var(--sr); top: calc(var(--st) + 58px); } .phone .tools [data-a="zoom"] { display: none; }
@@ -132,7 +134,7 @@ h1 { font-size: 27px; margin-right: 10px; }
   .phone #side { left: 0; top: auto; width: auto; height: 54%; padding: 0 16px; transform: translateY(100%); border-radius: 16px 16px 0 0; border-left: 0; border-top: 1px solid var(--hair); }
   .phone .grab { padding-top: 10px; }
   .phone .low { flex-direction: column; align-items: stretch; gap: 14px; } .phone .skills { justify-content: space-between; } .phone .skills button { flex: 1; } .phone .disc { width: 66px; height: 66px; }
-  .phone .shoot button { flex: 1; } .phone .boss { left: var(--sl); transform: none; text-align: left; top: calc(var(--st) + 84px); width: calc(100% - 110px); } .phone .boss ~ .news { top: calc(var(--st) + 124px); }
+  .phone .shoot button { flex: 1; } .phone .boss { left: var(--sl); transform: none; text-align: left; top: calc(var(--st) + 84px); left: calc(var(--sl) + 120px); width: calc(100% - 236px); }
   .phone .tr .red { padding: 0 12px; } .phone .purse b { font-size: 24px; }
   .phone .note { bottom: calc(var(--sb) + 180px); }
 }
