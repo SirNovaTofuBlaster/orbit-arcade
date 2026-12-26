@@ -9,7 +9,7 @@ const CIVIL = [0, 1, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23
 // where each joint sits on a body standing straight, measured from the hips
 export const joint = (r, b) => { const s = b < 6 ? (b < 4 ? 1 : -1) : b < 8 ? 1 : -1; if (!b) return [0, 0, 0]; if (r.hound) return b === 1 ? [0, r.neck, r.nz] : b < 6 ? [s * r.sx, r.sy, r.az + (b % 2 ? r.ul : 0)] : [s * r.hx, 0, b % 2 ? r.ll : 0]; if (b === 1) return [0, r.neck, r.nz]; if (b < 6) return [s * r.sx, r.sy - (b % 2 ? r.ul * r.pr[0] : 0), r.az]; return [s * r.hx, 0.01 - (b % 2 ? r.ll * r.pr[1] : 0), 0]; };
 export async function loadFolk(aniso = 8) {
-  const [meta, bin] = await Promise.all([fetch(new URL('bodies.json', DIR)).then((r) => r.json()), unzip(new URL('bodies.bin.gz', DIR))]), folk = {};
+  const [meta, bin] = await Promise.all([fetch(new URL('bodies.json?v=2', DIR)).then((r) => r.json()), unzip(new URL('bodies.bin.gz?v=2', DIR))]), folk = {};
   const pics = {}; await Promise.all(Object.keys(meta).filter((k) => !meta[k].tex).map(async (k) => { const im = new Image(); im.src = new URL(k + '.webp', DIR).href; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; pics[k] = t; })); for (const k in meta) folk[k] = { rig: meta[k].rig, tex: pics[meta[k].tex || k], lod: meta[k].lod, bin };
   return folk;
 }
