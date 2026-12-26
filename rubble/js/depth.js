@@ -5,7 +5,8 @@
 //   ground            real/ground.webp, four height maps in one picture's four channels: tarmac, paving, earth, broken rock
 import * as THREE from '../../shared/vendor/three-kit.js';
 import { waveTile } from './look.js';
-const PX = 512, SPOTS = 4;
+import { POCKET, SIZE } from './size.js';
+const PX = 512, SPOTS = SIZE.spots;
 
 export function relief(U) {
   const t0 = new THREE.DataArrayTexture(new Uint8Array(8).fill(128), 1, 1, 2); t0.needsUpdate = true;
@@ -25,17 +26,17 @@ const KEY = `uniform float uPx;uniform vec2 uPom;uniform vec4 uMoon,uSp[${SPOTS}
 vec3 keyAt(vec3 p){vec3 s=uMoon.xyz*uMoon.w;for(int i=0;i<${SPOTS};i++){vec3 d=uSp[i].xyz-p;float l=dot(d,d);s+=d*uSp[i].w/(l*sqrt(l)+1.)*step(l,484.);}vec2 u=(p.xz-uLM.xy)*uLM.z+.5;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)s+=lbAt(u).xyz;return normalize(s);}`;
 
 // H is a line of GLSL that gives the height (0 to 1) at P. go: how far P slides, per unit of depth. lit: the same towards the light
-const walk = (H) => `float rn=floor(mix(4.,uPom.x,clamp(rk,0.,1.))),rd=0.,rs=1./rn,ph=1.;vec2 P=P0,Q=P0;float rh=${H};for(int i=0;i<14;i++){if(rh>=1.-rd||float(i)>=rn)break;ph=rh;Q=P;rd+=rs;P=P0-go*rd;rh=${H};}
+const walk = (H) => POCKET ? `vec2 P=P0;float rh=${H};` : `float rn=floor(mix(4.,uPom.x,clamp(rk,0.,1.))),rd=0.,rs=1./rn,ph=1.;vec2 P=P0,Q=P0;float rh=${H};for(int i=0;i<14;i++){if(rh>=1.-rd||float(i)>=rn)break;ph=rh;Q=P;rd+=rs;P=P0-go*rd;rh=${H};}
   {float a=rh-(1.-rd),b=(1.-rd+rs)-ph,w=clamp(b/max(a+b,1e-4),0.,1.);P=mix(Q,P,rd>0.?w:1.);rh=${H};}`;
-const shade = (H) => `if(uPom.y>.5&&rk>.5){float o=0.,h0=rh;vec2 P1=P;for(int i=1;i<=6;i++){if(float(i)>uPom.y)break;float t=float(i)/uPom.y;t*=t;P=P1+lit*t*(1.-h0);float r=h0+t*(1.-h0);o=max(o,(${H}-r-.03)*(1.35-t)*4.);}P=P1;rSh=1.-clamp(o,0.,1.)*.75*min(1.,rk-.5);}`;
+const shade = (H) => POCKET ? '' : `if(uPom.y>.5&&rk>.5){float o=0.,h0=rh;vec2 P1=P;for(int i=1;i<=6;i++){if(float(i)>uPom.y)break;float t=float(i)/uPom.y;t*=t;P=P1+lit*t*(1.-h0);float r=h0+t*(1.-h0);o=max(o,(${H}-r-.03)*(1.35-t)*4.);}P=P1;rSh=1.-clamp(o,0.,1.)*.75*min(1.,rk-.5);}`;
 
 const WALL = `{vec2 P0=q+vec2(sd*3.,0.);float rs2=L>3.5?.42:.5,dm2=L<.5?.050:L<2.5?.048:L<3.5?.018:L<5.5?.115:.075;
   float rk=dm2*.8/uPx-.35,lod=max(0.,log2(uPx*rs2*${PX}.));vec3 rT,rB,rN=normalize(vLN/max(vSz,vec3(1e-3)));bool xf=abs(vLN.x)>abs(vLN.z);
   rT=xf?vec3(0.,0.,1.):vec3(1.,0.,0.);rB=L>3.5?normalize(xf?vec3(-sign(vLN.x)*.5*vSz.x,vSz.y,0.):vec3(0.,vSz.y,-sign(vLN.z)*.5*vSz.z)):vec3(0.,1.,0.);
   vec3 el=vec3(dot(vR0,uEye),dot(vR1,uEye),dot(vR2,uEye));vec2 gx=dFdx(P0),gy=dFdy(P0);vec2 PF=P0;
-  if(rk>0.&&uPom.x>.5){vec2 go=vec2(dot(el,rT),dot(el,rB))/max(dot(el,rN),.18)*dm2*rs2;${walk('textureLod(tReal,vec3(P,L),lod).a')}
+  ${POCKET ? '' : `if(rk>0.&&uPom.x>.5){vec2 go=vec2(dot(el,rT),dot(el,rB))/max(dot(el,rN),.18)*dm2*rs2;${walk('textureLod(tReal,vec3(P,L),lod).a')}
     vec3 K=keyAt(vUW),kl=vec3(dot(vR0,K),dot(vR1,K),dot(vR2,K));float kn=dot(kl,rN);if(kn>.05){vec2 lit=vec2(dot(kl,rT),dot(kl,rB))/max(kn,.22)*dm2*rs2;${shade('textureLod(tReal,vec3(P,L),lod).a')}}
-    PF=P;}
+    PF=P;}`}
   x=textureGrad(tReal,vec3(PF,L),gx,gy);
   if(uPx<.05){float e=max(1.3/${PX}.,uPx*rs2*.8);vec2 G=vec2(textureLod(tReal,vec3(PF+vec2(e,0.),L),lod).a-textureLod(tReal,vec3(PF-vec2(e,0.),L),lod).a,textureLod(tReal,vec3(PF+vec2(0.,e),L),lod).a-textureLod(tReal,vec3(PF-vec2(0.,e),L),lod).a)*dm2*rs2/(2.*e);
     G=clamp(G,-1.6,1.6)*(1.-smoothstep(.025,.05,uPx));vec3 b=-(G.x*rT+G.y*rB);uB=vR0*b.x+vR1*b.y+vR2*b.z;x.rgb*=mix(1.,.62+.5*x.a,L<3.5?.6:.35);}}`;
@@ -44,7 +45,7 @@ const GROUND = `float rOn=0.,rH=.5;if(uRel>.5&&uPx<.075&&riv<.5&&o<0.){vec2 w0=w
   float pave=(1.-onr)*(1.-gs)*(1.-dug)*step(.28,ex)*step(ex,1.78),tar=(1.-dug)*(1.-gs)*(1.-pave),deep=dug*smoothstep(.25,.75,n2(w0*.5+3.)*.6+min(1.,sc.r*.5));vec4 mk=vec4(tar,pave,gs+dug-deep,deep);float am=dot(mk,vec4(.026,.055,.10,.24));
   float rk=am*.8/uPx-.35,lod=max(0.,log2(uPx*${PX}./3.));vec2 P0=w0/3.;vec2 go=uEye.xz/uEye.y*am/3.;
   if(deep>.5){P0*=.8;}
-  if(uPom.x>.5&&rk>0.){${walk('dot(textureLod(tRel,vec3(P,0.),lod),mk)')}vec3 K=keyAt(vUW);vec2 lit=K.xz/max(K.y,.22)*am/3.;${shade('dot(textureLod(tRel,vec3(P,0.),lod),mk)')}P0=P;rH=rh;}else rH=dot(textureLod(tRel,vec3(P0,0.),lod),mk);
+  ${POCKET ? '' : `if(uPom.x>.5&&rk>0.){${walk('dot(textureLod(tRel,vec3(P,0.),lod),mk)')}vec3 K=keyAt(vUW);vec2 lit=K.xz/max(K.y,.22)*am/3.;${shade('dot(textureLod(tRel,vec3(P,0.),lod),mk)')}P0=P;rH=rh;}else `}rH=dot(textureLod(tRel,vec3(P0,0.),lod),mk);
   float e=max(1.2/${PX}.,uPx*.27);vec2 G=vec2(dot(textureLod(tRel,vec3(P0+vec2(e,0.),0.),lod)-textureLod(tRel,vec3(P0-vec2(e,0.),0.),lod),mk),dot(textureLod(tRel,vec3(P0+vec2(0.,e),0.),lod)-textureLod(tRel,vec3(P0-vec2(0.,e),0.),lod),mk))*am/(6.*e);rOn=1.-smoothstep(.04,.075,uPx);
   G=clamp(G,-1.5,1.5)*rOn;uB=vec3(-G.x,0.,-G.y);float cav=dot(mk,vec4(.62+.76*rH,.42+.72*rH,.55+.8*rH,.34+1.05*rH));diffuseColor.rgb*=mix(1.,cav,rOn);}`;
 

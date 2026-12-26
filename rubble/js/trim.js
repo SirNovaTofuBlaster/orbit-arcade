@@ -1,5 +1,6 @@
 // Ultra only: photographed surfaces for the walls and roofs, and the parts that make a box look like a house. They fall off when the building is hit.
 import * as THREE from '../../shared/vendor/three-kit.js';
+import { SIZE } from './size.js';
 import { kit, house, block, tower, shed } from './styles.js';
 const N = 8, PX = 512;
 export function surfaces(U) {
@@ -22,7 +23,7 @@ if(L>-.5){vec4 x=texture(tReal,vec3(q+vec2(sd*3.,0.),L));vec3 t=pow(x.rgb,vec3(2
     .replace('if(roof){bool ax', 'if(roof&&uReal>.5){vec2 q3=vLP.xz*vSz.xz;c=mix(c,c*vec3(.4,.5,.28),smoothstep(.55,.8,fb(q3*.8+sd*5.))*.6);c*=.7+.5*n2(q3*.9+sd*3.);}else if(roof){bool ax');
 }
 // the parts for every building near home (see styles.js)
-export function trim(city, wall, inst, group, reach = 112) {
+export function trim(city, wall, inst, group, reach = SIZE.reach) {
   const tiles = new Map(), own = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), h = city.home || { x: 0, z: 0 }, rnd = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }; let n = 0;
   const all = city.buildings.filter((b) => !b.bridge && Math.hypot(b.x - h.x, b.z - h.z) < reach + 14), mid = (v) => city.lot.reduce((a, q) => (Math.abs(q + city.block / 2 - v) < Math.abs(a - v) ? q + city.block / 2 : a), 1e9);
   city.buildings.forEach((b, id) => {

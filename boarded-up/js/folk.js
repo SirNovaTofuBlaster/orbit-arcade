@@ -1,4 +1,6 @@
 // Real scanned people for Ultra (Microsoft Rocketbox, MIT, see ../people/LICENSE.txt), fitted to the same joints as the sculpted zombies.
+import { POCKET } from '../../rubble/js/size.js';
+import { NOISE } from '../../rubble/js/look.js';
 import { unzip } from './unzip.js';
 import * as THREE from '../../shared/vendor/three-kit.js';
 const DIR = new URL('../people/', import.meta.url);
@@ -26,11 +28,12 @@ export const SOFT = { attr: 'attribute vec2 tuv;attribute vec3 bend;uniform floa
 // tone: skin tint. pants: torn trousers from the hips down. goo: glowing sores. hot: glowing cracks. pale: washes the colour out of the clothes
 const LOOK = { runner: { wear: 0.8 }, ember: { hot: 1 }, brute: { tone: [0.95, 0.86, 0.8], pants: 1 }, goliath: { tone: [0.72, 0.58, 0.52], pants: 1, hot: 1.5 }, bloater: { tone: [1.0, 1.08, 0.62], pants: 1, goo: 1 }, spitter: { tone: [0.74, 0.95, 0.56], pants: 1, goo: 0.6 }, leaper: { tone: [0.86, 0.78, 0.84], pants: 1 }, screamer: { tone: [1.25, 1.3, 1.36], pale: 1 }, hound: { fur: 1 } };
 export function skin(s, f, kind) {
+  if (POCKET) Object.assign(s.uniforms, NOISE);
   const o = LOOK[kind] || {}; s.uniforms.uSkin = { value: f.tex }; s.uniforms.uHot = { value: o.hot || 0 }; s.uniforms.uWear = { value: o.wear ?? (/^f/.test(kind) ? (CIVIL.includes(kind) ? 1 : 0.3) : 0) }; s.uniforms.uTone = { value: new THREE.Vector3(...(o.tone || [1, 1, 1])) }; s.uniforms.uKit = { value: new THREE.Vector4(o.pants || 0, o.goo || 0, o.pale || 0, o.fur || 0) };
   s.fragmentShader = s.fragmentShader.replace('varying vec3 vGlow;', `varying vec3 vGlow,vHL;varying vec4 vHT,vSd;varying vec3 vTop,vLeg;uniform float uWear;varying float vHW;varying vec2 vTU;uniform sampler2D uSkin;uniform float uHot;uniform vec3 uTone;uniform vec4 uKit;float gHot=0.,gGoo=0.;
 float hh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-float hn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float hf(vec3 p){return hn(p)*.5+hn(p*2.03+7.)*.27+hn(p*4.1+3.)*.15+hn(p*8.3)*.08;}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+${POCKET ? 'float hn(vec3 p){float z=floor(p.z),f=p.z-z;f=f*f*(3.-2.*f);vec2 u=p.xy+z*vec2(37.,17.);return mix(n2(u),n2(u+vec2(37.,17.)),f);}\nfloat hn0(vec3 p){' : 'float hn(vec3 p){'}vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+${POCKET ? 'float hf(vec3 p){float z=floor(p.z),f=p.z-z;f=f*f*(3.-2.*f);vec2 u=p.xy+z*vec2(37.,17.);return mix(fb(u),fb(u+vec2(37.,17.)),f)*1.067;}\nfloat hf0(vec3 p){' : 'float hf(vec3 p){'}return hn(p)*.5+hn(p*2.03+7.)*.27+hn(p*4.1+3.)*.15+hn(p*8.3)*.08;}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
 {vec3 q=vHL*1.25+vSd.xyz*vec3(31.,17.,23.);vec3 c=diffuseColor.rgb;float n=hf(q*8.),wet=0.,fw=length(fwidth(vHL)),mid=1.-smoothstep(.02,.09,fw);
 if(vHT.y>8.5){vec4 x=texture2D(uSkin,vTU);if(x.a<.42)discard;c=pow(x.rgb,vec3(.88))+.008;float l=dot(c,vec3(.3,.59,.11)),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),hue=(c.g-c.b)/max(c.r-c.b,.001);
 float sk=smoothstep(.12,.3,(mx-mn)/max(mx,.001))*step(c.b,c.g)*step(c.g,c.r)*smoothstep(.02,.07,l)*(1.-smoothstep(.62,.8,hue));

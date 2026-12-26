@@ -105,6 +105,7 @@ h1 { font-size: 27px; margin-right: 10px; }
 .phone header, .phone main { padding-left: var(--sl); padding-right: var(--sr); }
 .phone header { min-height: 56px; padding-top: env(safe-area-inset-top); }
 .phone #menu > .bar:first-of-type, .phone form.bar, .phone .oops { order: -1; } .phone .bar[data-k="lite"] { order: 1; }
+.bar [data-a="gfx"] { min-width: 76px; padding: 0 14px; } .bar [data-a="gfx"][aria-pressed="true"] { background: #ffffff; color: #12151a; border-color: #fff; }
 .phone .crew { gap: 8px; } .phone .crew img { aspect-ratio: 1.9; } .phone .crew .t { padding: 7px 10px 10px; } .phone .crew .n { font-size: 22px; } .phone .crew .n span + span { font-size: 13px; padding: 4px 7px; }
 .phone #name { flex: 1 1 130px; min-width: 0; } .phone .bar .code { width: 96px; }
 .phone .play { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; }
@@ -113,7 +114,7 @@ h1 { font-size: 27px; margin-right: 10px; }
 .phone .play #game { display: block; padding: 0; }
 .phone .play #frame { position: fixed; inset: 0; width: auto; height: auto; min-height: 0; max-height: none; aspect-ratio: auto; border-radius: 0; }
 .phone .wavebox { left: var(--sl); top: var(--st); font-size: 14px; } .phone .wavebox .big { font-size: 26px; } .phone .prog { width: 118px; margin: 4px 0 3px; }
-.phone .news { left: var(--sl); top: calc(var(--st) + 68px); font-size: 14px; } .phone .news div { padding: 3px 10px; } .phone .news div:nth-last-child(n+3) { display: none; }
+.phone .news { left: var(--sl); top: calc(var(--st) + 84px); font-size: 14px; } .phone .news div { padding: 3px 10px; } .phone .news div:nth-last-child(n+3) { display: none; }
 .phone .boss { top: var(--st); width: 180px; } .phone .boss .big { font-size: 19px; }
 .phone .tr { right: var(--sr); top: var(--st); } .phone .tr .red { padding: 0 14px; font-size: 18px; }
 .phone .tools { right: var(--sr); top: calc(var(--st) + 58px); } .phone .tools [data-a="zoom"] { display: none; }
@@ -131,7 +132,7 @@ h1 { font-size: 27px; margin-right: 10px; }
   .phone #side { left: 0; top: auto; width: auto; height: 54%; padding: 0 16px; transform: translateY(100%); border-radius: 16px 16px 0 0; border-left: 0; border-top: 1px solid var(--hair); }
   .phone .grab { padding-top: 10px; }
   .phone .low { flex-direction: column; align-items: stretch; gap: 14px; } .phone .skills { justify-content: space-between; } .phone .skills button { flex: 1; } .phone .disc { width: 66px; height: 66px; }
-  .phone .shoot button { flex: 1; } .phone .boss { left: var(--sl); transform: none; text-align: left; top: calc(var(--st) + 72px); width: calc(100% - 110px); } .phone .boss ~ .news { top: calc(var(--st) + 112px); }
+  .phone .shoot button { flex: 1; } .phone .boss { left: var(--sl); transform: none; text-align: left; top: calc(var(--st) + 84px); width: calc(100% - 110px); } .phone .boss ~ .news { top: calc(var(--st) + 124px); }
   .phone .tr .red { padding: 0 12px; } .phone .purse b { font-size: 24px; }
   .phone .note { bottom: calc(var(--sb) + 180px); }
 }

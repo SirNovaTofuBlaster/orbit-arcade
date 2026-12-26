@@ -2,7 +2,8 @@
 import * as THREE from '../../shared/vendor/three-kit.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // each step down gives up the dearest thing that's least missed: walk through the height maps, rays per light probe, samples through the haze
-const STEPS = [[12, 5, 14, 1, 22], [8, 3, 14, 1, 16], [6, 0, 9, 2, 12], [0, 0, 8, 3, 9], [0, 0, 6, 4, 7]];
+import { POCKET } from './size.js';
+const STEPS = POCKET ? [[0, 0, 6, 3, 6], [0, 0, 6, 5, 5], [0, 0, 4, 8, 4]] : [[12, 5, 14, 1, 22], [8, 3, 14, 1, 16], [6, 0, 9, 2, 12], [0, 0, 8, 3, 9], [0, 0, 6, 4, 7]], FAR = POCKET ? [0.037, 0.045] : [0.075, 0.085];
 
 // a tree or a car seen from far off: the same outline in a few dozen triangles
 function plain(geo, tree) {
@@ -25,7 +26,7 @@ export class Governor {
     this.time(); const [walk, shade, rays, every, steps] = STEPS[this.level], px = view.span / Math.max(300, wide); U.uPx.value = px; U.uPom.value.set(walk, shade); gi.rays.value = rays; gi.every = every; fog.steps.value = px > 0.1 ? Math.min(steps, 12) : steps;
     // grass: fewer blades as they shrink, none once they're a blur
     for (const t of turf || []) { t.full ||= t.count; t.visible = px < 0.1; t.count = Math.ceil(t.full * clamp(0.034 / px, 0.12, 1) * (this.level > 2 ? 0.6 : 1)); }
-    const far = px > 0.075, tiny = px > 0.085, key = `${far}${tiny}`; if (!this.kids || this.kids.scene !== scene || this.tick++ > 200) { this.kids = this.find(scene); this.tick = 0; this.was = ''; } if (key === this.was) return; this.was = key;
+    const far = px > FAR[0], tiny = px > FAR[1], key = `${far}${tiny}`; if (!this.kids || this.kids.scene !== scene || this.tick++ > 200) { this.kids = this.find(scene); this.tick = 0; this.was = ''; } if (key === this.was) return; this.was = key;
     for (const m of this.kids.things) { if (!m.fine) m.fine = m.geometry; if (far) { if (!this.swap.has(m.fine)) this.swap.set(m.fine, plain(m.fine, m.tree)); m.geometry = this.swap.get(m.fine); } else m.geometry = m.fine; if (m.shadeOf) { m.shadeOf.visible = !far; m.castShadow = far; } }
     for (const m of this.kids.small) m.visible = !tiny; // sills, gutters, door knobs
   }

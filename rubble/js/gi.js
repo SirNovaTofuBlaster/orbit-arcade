@@ -4,13 +4,14 @@
 // goes on bouncing. It's one-sample-per-cell and soft by nature: right colour and place, no fine detail (the corner shading does that).
 // Per frame it costs about as much as two extra texture reads for each pixel of a full HD screen, whatever is on screen.
 import * as THREE from '../../shared/vendor/three-kit.js';
-const N = 96, LM = 1024, SPOTS = 4, FULL = 14;
+import { SIZE } from './size.js';
+const N = SIZE.probes, LM = SIZE.lm, SPOTS = SIZE.spots, FULL = SIZE.rays;
 const Y = `float giL(float y){return clamp(y<1.5?(y-.35)/1.15:y<3.6?1.+(y-1.5)/2.1:2.+(y-3.6)/4.9,0.,3.);}`, YS = 'float giY(float l){return l<.5?.35:l<1.5?1.5:l<2.5?3.6:8.5;}';
 // for the materials: what comes from all round onto a surface at p facing n
 export const GIHEAD = `uniform sampler2D tGI;uniform vec4 uGI;uniform vec3 uSkyL;uniform float uGIk;${Y}
 vec4 giT(vec2 u){return texture2D(tGI,vec2(u.x*${N * 4}./${LM}.,(${LM}.+u.y*${N * 2}.)/${LM + N * 2}.));}
 // which way most of the small lights lie, and how bright they are
-vec4 lbAt(vec2 u){return texture2D(tGI,vec2(u.x,min(u.y,${1 - 0.5 / 1024})*${LM}./${LM + N * 2}.));}
+vec4 lbAt(vec2 u){return texture2D(tGI,vec2(u.x,min(u.y,${1 - 0.5 / LM})*${LM}./${LM + N * 2}.));}
 vec3 giAt(vec3 p,vec3 n){vec3 q=p+n*(.55/(uGI.z*${N}.));vec2 u=(q.xz-uGI.xy)*uGI.z+.5,b=abs(u-.5);float ed=(1.-smoothstep(.42,.49,max(b.x,b.y)))*(1.-smoothstep(9.,16.,p.y))*uGIk;vec3 open=uSkyL*(.62+.38*n.y);if(ed<=0.)return open;float l=giL(q.y),i=min(floor(l),2.),f=l-i;vec2 c=clamp(u,.006,.994);
 vec4 E=mix(giT(vec2((c.x+i)*.25,c.y*.5)),giT(vec2((c.x+i+1.)*.25,c.y*.5)),f),D=mix(giT(vec2((c.x+i)*.25,c.y*.5+.5)),giT(vec2((c.x+i+1.)*.25,c.y*.5+.5)),f);
 return mix(open,E.rgb/max(E.a,.08)*clamp(1.+2.*dot(n,D.xyz)/max(D.w,1e-4),.12,2.6),ed);}`;
