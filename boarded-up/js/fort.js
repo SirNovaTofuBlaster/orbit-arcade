@@ -8,7 +8,7 @@ export const FROM = [10, 22, 38], NAMES = ['The house', 'The street', 'The neigh
 export const stageOf = (w) => FROM.filter((v) => w >= v).length;
 // where the walls and the middles of the blocks are, from the middle of the house. The city hands over its own; this is for tests
 export const GRID = { rect: [[-15.4, 19, -15.4, 19], [-37.4, 41, -37.4, 41], [-63.4, 67, -63.4, 67]], col: [-52, -26, 0, 29.5, 55.5], row: [-52, -26, 0, 29.5, 55.5] };
-// blocks that are empty lots until the base needs them: how many blocks across and down from the house, and from which stage
+// blocks where the base puts its own buildings once it reaches them. Until then people live there: how many blocks across and down from the house, and from which stage
 export const PLOTS = [[1, 0, 2], [0, 1, 2], [-1, 0, 2], [2, 2, 3], [2, 0, 3], [-2, -2, 3], [2, -2, 3], [-2, 2, 3], [0, -2, 3], [0, 2, 3], [-2, 0, 3], [2, 1, 3], [1, 2, 3]];
 const SOLID = { '1,0': [[-7, -3, 3, 5.5], [0.2, -3, 3, 5.5]], '-1,0': [[-6.4, -4.4, 2.6, 4.5], [0.4, -4.4, 2.6, 4.5]], '0,1': [[-4, -5, 5.5, 3.8]], '2,1': [[0, 0.6, 7.5, 6.5]], '2,0': [[0, -5, 8.4, 2.6], [0, 4.6, 8.4, 2.6]], '1,2': [[0, -5, 9.2, 4.3], [0, 5.2, 9.2, 4.3]], '0,2': [[-5, -5.4, 4, 3.2]], '-2,0': [[-6.4, 0, 3.2, 7], [1, 0, 3.2, 7]], '0,-2': [[5, -3, 2.2, 2.2], [-4.6, 5, 4, 3]] };
 const START = structuredClone(SPOT), put = (k, v) => { const a = SPOT[k]; if (Array.isArray(a[0])) a.forEach((q, i) => { [q[0], q[1]] = v[i]; }); else [a[0], a[1]] = v; };
@@ -44,7 +44,13 @@ export class Fort {
       c.count += by; if (c.count <= 16 && !(q.stun > 0.1 || q.frozen > 0)) c.hurt += by * q.K.dmg * q.might * big * (q.lost.armL && q.lost.armR ? 0.4 : 1); if (c.gap) { const v = c.gap * 1.5 * dt * by; if (side < 2) q.x += v; else q.z += v; } }
     let fell = false; for (const r of R) if (r.on) for (const c of r.sec) { c.press += (c.count - c.press) * Math.min(1, dt * 3); if (!c.up || !c.hurt) continue; c.hp -= c.hurt * 0.9 * dt; if ((c.bite -= dt) < 0) { c.bite = rnd(0.3, 0.6); s.say('gnaw', { r: r.i, c: c.i }); } if (c.hp <= 0) { c.up = false; c.hp = 0; fell = true; s.say('fell', { r: r.i, c: c.i }); } }
     if (fell) { const was = this.front; this.look(); for (const r of R) for (const l of r.per) for (const c of l) { const o = l.filter((q) => !q.up).sort((a, b) => Math.abs(a.k - c.k) - Math.abs(b.k - c.k))[0]; c.gap = o && Math.abs(o.k - c.k) <= 2 ? Math.sign(o.k - c.k) : 0; } if (was && this.front !== was) s.say('lost', { r: was.i }); }
-    this.guards(dt);
+    this.guards(dt); this.neighbours(dt);
+  }
+  // the houses inside the walls that still stand. People live in them, and shoot from the windows at whatever comes near
+  neighbours(dt) {
+    const s = this.s, r = this.front; if (!s.homes || !r) { this.lived = []; return; } if ((this.lookT = (this.lookT || 0) - dt) <= 0) { this.lookT = 1; this.lived = s.homes(); } const l = this.lived || []; if (!l.length || s.over || (this.homeT = (this.homeT || 0) - dt) > 0) return; this.homeT = Math.max(0.16, 2.2 / l.length);
+    for (let n = 0; n < 3; n++) { const h = l[Math.floor(Math.random() * l.length)]; let q = null; const a = Math.atan2(h.x, h.z) + rnd(-0.9, 0.9), far = rnd(5, 12); s.near(s.hx + h.x + Math.sin(a) * far, s.hz + h.z + Math.cos(a) * far, 3.4, (e) => { q = e; return true; }); if (!q) continue; const x = q.x - s.hx, z = q.z - s.hz, d = hyp(x - h.x, z - h.z) || 1, ux = (x - h.x) / d, uz = (z - h.z) / d, k = Math.min(h.w / 2 / Math.max(0.01, Math.abs(ux)), h.d / 2 / Math.max(0.01, Math.abs(uz)));
+      s.say('guard', { x: h.x + ux * k, z: h.z + uz * k, y: h.h * 0.62, tx: x, tz: z }); s.hurt(q, s.arms.dmg * [0.9, 1, 1.2][r.i], { dx: ux, dz: uz, push: 0.8, rip: 1.2 }); return; }
   }
   // guards: a few for each section that is under attack, or has something in sight
   guards(dt) {
